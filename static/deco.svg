@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="1300" viewBox="0 0 150 1300">
+  <!-- Side-margin doodles (used as a CSS mask, so only the shapes matter; colour comes from site.css). -->
+  <g fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <!-- fridge -->
+    <g transform="translate(40 40)">
+      <rect x="0" y="0" width="56" height="104" rx="8"/>
+      <path d="M0 40h56M10 14v14M10 52v20"/>
+    </g>
+    <!-- snowflake -->
+    <g transform="translate(104 210)">
+      <path d="M0-24v48M-21-12l42 24M21-12l-42 24M-6-20l6 5 6-5M-6 20l6-5 6 5"/>
+    </g>
+    <!-- thermometer -->
+    <g transform="translate(34 290) rotate(-10)">
+      <path d="M10 0a8 8 0 0 1 8 8v52a14 14 0 1 1-16 0V8a8 8 0 0 1 8-8z"/>
+      <path d="M10 22v46M22 16h8M22 30h6M22 44h8"/>
+    </g>
+    <!-- jar -->
+    <g transform="translate(86 420)">
+      <rect x="4" y="0" width="44" height="12" rx="3"/>
+      <path d="M0 18c0-4 4-6 8-6h36c4 0 8 2 8 6v52c0 6-4 10-10 10H10C4 80 0 76 0 70z"/>
+      <path d="M12 40h28M12 52h20"/>
+    </g>
+    <!-- egg -->
+    <g transform="translate(40 580)">
+      <path d="M22 0C10 0 0 22 0 38s10 26 22 26 22-10 22-26S34 0 22 0z"/>
+    </g>
+    <!-- clock -->
+    <g transform="translate(104 720)">
+      <circle cx="0" cy="0" r="26"/>
+      <path d="M0-14V0l10 7"/>
+    </g>
+    <!-- calendar -->
+    <g transform="translate(26 820) rotate(-6)">
+      <rect x="0" y="8" width="64" height="58" rx="7"/>
+      <path d="M0 26h64M16 0v16M48 0v16"/>
+      <path d="M14 40h8M30 40h8M46 40h6M14 52h8M30 52h8"/>
+    </g>
+    <!-- milk carton -->
+    <g transform="translate(88 960) rotate(8)">
+      <path d="M0 26L12 0h28l12 26v70H0z"/>
+      <path d="M0 26h52M12 0l9 26"/>
+      <rect x="10" y="44" width="32" height="28" rx="4"/>
+    </g>
+    <!-- ice cube -->
+    <g transform="translate(32 1130)">
+      <path d="M0 12L22 0l22 12-22 12z"/>
+      <path d="M0 12v26l22 12V24M44 12v26L22 50"/>
+      <path d="M8 22l6 3"/>
+    </g>
+    <!-- lemon -->
+    <g transform="translate(100 1230) rotate(-20)">
+      <path d="M-30 0c0-14 14-22 30-22s30 8 30 22-14 22-30 22-30-8-30-22z"/>
+      <path d="M-30 0h-6M30 0h6"/>
+    </g>
+  </g>
+  <g fill="#000">
+    <path d="M120 70l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>
+    <path d="M30 470l2.5 7.5 7.5 2.5-7.5 2.5-2.5 7.5-2.5-7.5-7.5-2.5 7.5-2.5z"/>
+    <path d="M118 600l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>
+    <path d="M40 1040l2.5 7.5 7.5 2.5-7.5 2.5-2.5 7.5-2.5-7.5-7.5-2.5 7.5-2.5z"/>
+    <circle cx="20" cy="210" r="4"/><circle cx="130" cy="350" r="3.5"/><circle cx="24" cy="720" r="4"/><circle cx="130" cy="1100" r="4"/>
+  </g>
+</svg>

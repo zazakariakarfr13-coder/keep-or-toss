@@ -155,7 +155,7 @@ def _menu(ctx: dict, L) -> str:
 
 def shell(path: str, title: str, description: str, body: str, ctx: dict, *,
           crumbs=None, jsonld=None, image_slug: str | None = None, absolute: bool = False,
-          theme: str | None = None) -> str:
+          theme: str | None = None, side: dict | None = None) -> str:
     def L(to: str) -> str:
         return config.BASE_URL + to if absolute else rel(path, to)
 
@@ -228,7 +228,51 @@ def shell(path: str, title: str, description: str, body: str, ctx: dict, *,
                "if(m&&!m.contains(e.target))m.open=false});document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;"
                "const m=document.querySelector('details.menu[open]');if(m){m.open=false;m.querySelector('summary').focus()}})</script>")
     body_open = f'<body class="theme-{theme}">' if theme else "<body>"
-    return "\n".join(head) + f"\n{body_open}\n{header}\n<div class=\"wrap\">{crumb_html}\n<main>\n{body}\n</main></div>\n{footer}\n</body>\n</html>\n"
+    if side is None:
+        page = f'<div class="wrap">{crumb_html}\n<main>\n{body}\n</main></div>'
+    else:
+        body, aside = _side(body, side, L)
+        page = (f'<div class="wrap with-side">{crumb_html}\n<div class="layout"><main>\n{body}\n</main>\n'
+                f"{aside}</div></div>")
+    return "\n".join(head) + f"\n{body_open}\n{header}\n{page}\n{footer}\n</body>\n</html>\n"
+
+
+_H2 = re.compile(r"<h2>(.*?)</h2>", re.S)
+
+
+def _side(body: str, side: dict, L) -> tuple[str, str]:
+    """Side column for wide screens: page card, checker, more links, and a pinned contents list.
+    Headings get ids so the contents list can link to them. Hidden on narrow screens by site.css."""
+    toc, seen = [], set()
+
+    def add_id(m):
+        text = re.sub(r"<[^>]+>", "", m.group(1)).strip()
+        sid = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:48] or "section"
+        while sid in seen:
+            sid += "-2"
+        seen.add(sid)
+        toc.append((sid, text))
+        return f'<h2 id="{sid}">{m.group(1)}</h2>'
+
+    body = _H2.sub(add_id, body)
+    boxes = [side.get("card", "")]
+    boxes.append('<div class="side-box side-check"><p class="side-h">Check a food</p>'
+                 "<p>Pick a food and where it is stored. You get a keep-or-toss answer in seconds.</p>"
+                 f'<a class="button" href="{L("")}#check">Open the checker</a></div>')
+    more = side.get("more")
+    if more and more[1]:
+        items = "".join(f'<li><a href="{L(p)}">{escape(n)}</a></li>' for p, n in more[1])
+        boxes.append(f'<nav class="side-box side-more" aria-label="{escape(more[0])}">'
+                     f'<p class="side-h">{escape(more[0])}</p><ul>{items}</ul></nav>')
+    stick = []
+    if len(toc) >= 2:
+        stick.append('<nav class="side-box side-toc" aria-label="On this page"><p class="side-h">On this page</p><ol>'
+                     + "".join(f'<li><a href="#{i}">{escape(t)}</a></li>' for i, t in toc) + "</ol></nav>")
+    stick.append(f'<a class="side-box side-bridge" href="{config.DECODER_URL}"><span aria-hidden="true">🔍</span>'
+                 "<span><b>Free Ingredient Decoder</b><small>Scan a barcode or paste a label to see what is inside.</small></span></a>")
+    aside = ('<aside class="side" aria-label="More on Keep or Toss"><div class="side-in">' + "".join(boxes)
+             + '<div class="side-stick">' + "".join(stick) + "</div></div></aside>")
+    return body, aside
 
 
 def _sources_html(sources) -> str:
@@ -301,8 +345,15 @@ def render_food(food: Food, ctx: dict) -> str:
     }
     faq_text = json.loads(_TEMP.sub(lambda m: fmt_temp(int(m.group(1))), json.dumps(faq, ensure_ascii=False)))
     crumbs = [("Home", ""), (config.CATEGORIES[food.category], url_for("category", food.category)), (food.name, path)]
+    glance = "".join(f'<li><span>{PLACE_LABEL[p]}</span><b>{"not recommended" if st is None else span_text(st)}</b></li>'
+                     for p in config.PLACES if p in food.storage for st in [food.storage[p]])
+    card = (f'<div class="side-box side-glance"><p class="side-h">At a glance</p><p class="side-food">{escape(food.name)}</p>'
+            f"<ul>{glance}</ul></div>")
+    same = sorted((f for f in ctx["foods_by_slug"].values() if f.category == food.category and f.slug != food.slug),
+                  key=lambda f: f.name)[:6]
+    more = (f"More {config.CATEGORIES[food.category].lower()}", [(url_for("food", f.slug), f.name) for f in same])
     return shell(path, food.question, food.description, body, ctx, crumbs=crumbs, jsonld=[faq_text],
-                 image_slug=food.slug)
+                 image_slug=food.slug, side={"card": card, "more": more})
 
 
 def render_leftout(lo: LeftOut, ctx: dict) -> str:
@@ -322,7 +373,11 @@ def render_leftout(lo: LeftOut, ctx: dict) -> str:
         _disclaimer(),
     ])
     crumbs = [("Home", ""), (config.CATEGORIES[food.category], url_for("category", food.category)), (lo.question, path)]
-    return shell(path, lo.question, lo.description, body, ctx, crumbs=crumbs, image_slug=lo.slug)
+    card = (f'<div class="side-box side-verdict verdict-{cls}"><p class="side-h">Verdict</p>'
+            f'<p class="side-word">{word}</p><p>{escape(food.name)}</p></div>')
+    more = ("Related", [_path_of(r, ctx) for r in lo.related][:6])
+    return shell(path, lo.question, lo.description, body, ctx, crumbs=crumbs, image_slug=lo.slug,
+                 side={"card": card, "more": more})
 
 
 def render_guide(g: Guide, ctx: dict) -> str:
@@ -344,8 +399,9 @@ def render_guide(g: Guide, ctx: dict) -> str:
         _sources_html(g.sources),
         _disclaimer(),
     ])
+    more = ("Related", [_path_of(r, ctx) for r in g.related][:6])
     return shell(path, g.title, g.description, body, ctx, crumbs=[("Home", ""), (g.title, path)], image_slug=g.slug,
-                 theme=config.THEMES.get(g.slug))
+                 theme=config.THEMES.get(g.slug), side={"more": more})
 
 
 def render_hub(category: str, foods: list[Food], ctx: dict) -> str:
@@ -366,8 +422,11 @@ def render_hub(category: str, foods: list[Food], ctx: dict) -> str:
     body = (f"<h1>{escape(name)}: how long does it last?</h1>"
             f'<ul class="food-list">{"".join(items)}</ul>{lo_html}')
     desc = f"How long {name.lower()} last in the fridge, freezer and pantry, with clear keep-or-toss answers."
+    others = [(url_for("category", c), n) for c, n in config.CATEGORIES.items()
+              if c != category and any(f.category == c for f in ctx["foods_by_slug"].values())]
     return shell(path, f"{name}: how long does it last?", desc, body, ctx,
-                 crumbs=[("Home", ""), (name, path)], image_slug=f"category-{category}")
+                 crumbs=[("Home", ""), (name, path)], image_slug=f"category-{category}",
+                 side={"more": ("Other categories", others)})
 
 
 def _hint(storage) -> str:
