@@ -190,7 +190,14 @@ class OtherPageTests(unittest.TestCase):
 
     def test_home_search_comes_before_the_checker(self):
         main = parse(render_home(CTX)).find_all("main")[0]
-        order = [(" ".join(k.classes), k.attrs.get("id")) for k in main.children]
+        # sections sit inside the two-column wrappers (.home-grid > .home-main / .home-aside); flatten them
+        def flat(node):
+            for k in node.children:
+                if {"home-grid", "home-main", "home-aside"} & set(k.classes):
+                    yield from flat(k)
+                else:
+                    yield k
+        order = [(" ".join(k.classes), k.attrs.get("id")) for k in flat(main)]
         finder = next(i for i, (c, _) in enumerate(order) if "finder" in c)
         check = next(i for i, (_, i_d) in enumerate(order) if i_d == "check")
         self.assertLess(finder, check)

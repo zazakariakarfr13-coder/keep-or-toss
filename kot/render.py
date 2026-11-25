@@ -155,7 +155,7 @@ def _menu(ctx: dict, L) -> str:
 
 def shell(path: str, title: str, description: str, body: str, ctx: dict, *,
           crumbs=None, jsonld=None, image_slug: str | None = None, absolute: bool = False,
-          theme: str | None = None, side: dict | None = None) -> str:
+          theme: str | None = None, side: dict | str | None = None) -> str:
     def L(to: str) -> str:
         return config.BASE_URL + to if absolute else rel(path, to)
 
@@ -228,7 +228,9 @@ def shell(path: str, title: str, description: str, body: str, ctx: dict, *,
                "if(m&&!m.contains(e.target))m.open=false});document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;"
                "const m=document.querySelector('details.menu[open]');if(m){m.open=false;m.querySelector('summary').focus()}})</script>")
     body_open = f'<body class="theme-{theme}">' if theme else "<body>"
-    if side is None:
+    if side == "home":  # the homepage lays out its own two columns (see render_home)
+        page = f'<div class="wrap with-side home">{crumb_html}\n<main>\n{body}\n</main></div>'
+    elif side is None:
         page = f'<div class="wrap">{crumb_html}\n<main>\n{body}\n</main></div>'
     else:
         body, aside = _side(body, side, L)
@@ -487,12 +489,15 @@ def render_home(ctx: dict) -> str:
                   for lo in ctx["leftout_by_slug"].values())
     body = "\n".join([
         "<h1>Is it still OK to eat?</h1>",
+        # two columns on wide screens (search list | checker and browse boxes); one column, same order, on phones
+        '<div class="home-grid"><div class="home-main">',
         '<section class="finder" role="search">'
         f'<label class="search-label" for="food-search">Search {n_foods} foods, guides and answers</label>'
         '<input id="food-search" type="search" placeholder="Try: rice, overnight, best before" autocomplete="off">'
         f'<p class="chips-label">Popular:</p><ul class="chips">{chips}</ul>'
         '<p class="search-count" id="search-count" aria-live="polite"></p>'
         f'<ul class="food-list results" id="all-foods">{"".join(items)}</ul></section>',
+        '</div><div class="home-aside">',
         '<section class="answer checker" id="check" aria-label="Is it still OK? checker">'
         '<p class="lead">Pick a food, where you keep it, and when you opened or cooked it. '
         'Get a clear answer: keep it, use it today, or toss it.</p>'
@@ -502,13 +507,16 @@ def render_home(ctx: dict) -> str:
         f'<section><h2>Full guides by type</h2><ul class="cat-grid">{cats}</ul></section>',
         (f"<section><h2>Left out too long?</h2><ul>{los}</ul></section>" if los else ""),
         (f"<section><h2>Guides</h2><ul>{guides}</ul></section>" if guides else ""),
+        f'<a class="home-bridge" href="{config.DECODER_URL}"><span aria-hidden="true">🔍</span>'
+        "<span><b>Free Ingredient Decoder</b><small>Scan a barcode or paste a label to see what is inside.</small></span></a>",
+        "</div></div>",
         _disclaimer(),
         '<script type="module" src="static/checker.js"></script>',
     ])
     desc = (f"Is your food still safe to eat? Keep-or-toss answers for {n_foods} foods in the fridge, "
             "freezer and pantry, from official food safety sources.")
     site = {"@context": "https://schema.org", "@type": "WebSite", "name": config.SITE_NAME, "url": config.BASE_URL}
-    return shell("", "How long does food last?", desc, body, ctx, jsonld=[site], image_slug="default")
+    return shell("", "How long does food last?", desc, body, ctx, jsonld=[site], image_slug="default", side="home")
 
 
 def render_static(kind: str, ctx: dict) -> str:
@@ -538,7 +546,10 @@ def render_static(kind: str, ctx: dict) -> str:
                 "<p>The checker runs only in your browser. What you pick is never sent anywhere.</p>"
                 "<p>We may count visits with Cloudflare Web Analytics, which does not use cookies "
                 "and does not track you across other sites.</p>")
-    return shell(path, title, desc, body, ctx, crumbs=[("Home", ""), (title, path)])
+    more = [(url_for(k), n) for k, n in [("about", "About"), ("sources", "Sources"), ("privacy", "Privacy")] if k != kind]
+    more += [(url_for("guide", g.slug), g.title) for g in list(ctx["guides_by_slug"].values())[:4]]
+    return shell(path, title, desc, body, ctx, crumbs=[("Home", ""), (title, path)],
+                 side={"more": ("More on Keep or Toss", more)})
 
 
 def render_404(ctx: dict) -> str:

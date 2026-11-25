@@ -244,14 +244,48 @@ body.theme-ramadan { --bg: #f7f2e6; --festive: #d4a017; }
   .side-bridge b { display: block; color: var(--brand); }
   .side-bridge small { display: block; color: var(--muted); font-size: .8rem; line-height: 1.35; }
 }
-/* doodles in the empty margins beside the side column (a mask, so they follow light and dark mode) */
-@media (min-width: 1460px) {
+/* homepage: decoder link (all sizes), then two columns on wide screens */
+.home-bridge {
+  display: flex; gap: 12px; align-items: center; margin: 24px 0 0; padding: 14px 16px; border-radius: var(--radius);
+  background: var(--mint); color: var(--ink); text-decoration: none; line-height: 1.4;
+}
+.home-bridge > span:first-child { font-size: 1.5rem; }
+.home-bridge b { display: block; color: var(--brand); }
+.home-bridge small { display: block; color: var(--muted); font-size: .85rem; }
+@media (min-width: 1100px) {
+  .site-header .wrap, .site-footer .wrap { max-width: 1120px; }
+  /* left: search and the browse boxes; right: the checker, pinned while you scroll.
+     The two wrappers dissolve (display: contents) so phones keep the original order. */
+  .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 40px; row-gap: 18px; align-items: start; }
+  .home-main, .home-aside { display: contents; }
+  .home-grid > * , .home-main > *, .home-aside > * { grid-column: 1; margin: 0; }
+  .home-grid .checker { grid-column: 2; grid-row: 1 / span 6; position: sticky; top: 16px; }
+  .home .food-list.results { columns: 2; column-gap: 28px; }
+  .home .food-list.results li { break-inside: avoid; }
+  .home-grid section:not(.checker):not(.finder) {
+    background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 4px 20px 14px;
+  }
+  .home-grid section h2 { font-size: 1.1rem; margin: 14px 0 10px; }
+  .home-grid section:not(.checker):not(.finder) ul:not(.cat-grid) { list-style: none; padding: 0; margin: 0; columns: 2 260px; column-gap: 28px; }
+  .home-grid section:not(.checker):not(.finder) ul:not(.cat-grid) li { break-inside: avoid; margin: 0; }
+  .home-grid section:not(.checker):not(.finder) ul:not(.cat-grid) a { display: block; padding: 6px 0; border-bottom: 1px dashed var(--line); text-decoration: none; font-weight: 600; }
+  .home-grid .cat-grid { margin: 0; }
+}
+/* doodles in the empty margins on both sides (a mask, so they follow light and dark mode).
+   They grow with the margin: about 70px wide on a 1366px laptop, up to 230px on big screens. */
+@media (min-width: 1340px) {
+  body { overflow-x: clip; }
   .wrap.with-side::before, .wrap.with-side::after {
-    content: ""; position: absolute; top: 0; bottom: 0; width: 150px; pointer-events: none;
-    background: var(--muted); opacity: .22;
-    -webkit-mask: url(deco.svg) center top / 150px auto repeat-y; mask: url(deco.svg) center top / 150px auto repeat-y;
+    --dw: clamp(64px, calc((100vw - 1120px) / 2 - 44px), 230px);
+    content: ""; position: absolute; top: 8px; bottom: 0; width: var(--dw); pointer-events: none;
+    background: var(--brand); opacity: .34;
+    -webkit-mask: url(deco.svg) center top / 100% auto repeat-y; mask: url(deco.svg) center top / 100% auto repeat-y;
   }
   .wrap.with-side::before { right: calc(100% + 18px); }
   .wrap.with-side::after { left: calc(100% + 18px); transform: scaleX(-1); }
+}
+@media (min-width: 1340px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .wrap.with-side::before, :root:not([data-theme="light"]) .wrap.with-side::after { opacity: .42; }
 }
 @media print { .side, .wrap.with-side::before, .wrap.with-side::after { display: none !important; } }
