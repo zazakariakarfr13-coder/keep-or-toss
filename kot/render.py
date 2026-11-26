@@ -27,6 +27,14 @@ ICONS = {
 VERDICT = {"toss": "toss", "keep": "keep", "depends": "today"}
 
 _TEMP = re.compile(r"\{temp:(-?\d+)\}")
+_INCH = re.compile(r"\{inch:(\d+(?:\.\d+)?)\}")
+
+
+def fmt_inch(n: str, lang: str = "en") -> str:
+    if lang == "en":
+        return f"{n} inch" if float(n) == 1 else f"{n} inches"
+    cm = f"{float(n) * 2.54:.1f}".rstrip("0").rstrip(".")
+    return f"{cm.replace('.', ',')} cm" if lang == "fr" else f"{cm} سم"
 
 
 # ---------- small helpers ----------
@@ -70,13 +78,16 @@ def expand(text: str, lang: str = "en") -> str:
     def temp(m):
         s = fmt_temp(int(m.group(1)), lang)
         return f"<bdi>{s}</bdi>" if lang == "ar" else s
-    out = _TEMP.sub(temp, escape(text))
+    def inch(m):
+        s = fmt_inch(m.group(1), lang)
+        return f"<bdi>{s}</bdi>" if lang == "ar" else s
+    out = _INCH.sub(inch, _TEMP.sub(temp, escape(text)))
     return fr_typo(out) if lang == "fr" else out
 
 
 def expand_plain(text: str, lang: str = "en") -> str:
     """Expand {temp:N} markers without HTML escaping (for JSON data read as text)."""
-    out = _TEMP.sub(lambda m: fmt_temp(int(m.group(1)), lang), text)
+    out = _INCH.sub(lambda m: fmt_inch(m.group(1), lang), _TEMP.sub(lambda m: fmt_temp(int(m.group(1)), lang), text))
     return fr_typo(out) if lang == "fr" else out
 
 

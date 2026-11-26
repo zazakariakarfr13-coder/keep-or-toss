@@ -19,7 +19,7 @@ TEXT_FIELDS: dict[type, tuple[str, ...]] = {
     QuickFood: ("name",),
 }
 
-_TEMP = re.compile(r"\{temp:-?\d+\}")
+_TEMP = re.compile(r"\{(?:temp|inch):-?\d+(?:\.\d+)?\}")
 _URL = re.compile(r"https?://\S+")
 _NUM = re.compile(r"\d+(?:[.,]\d+)?")
 

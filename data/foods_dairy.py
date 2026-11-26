@@ -99,7 +99,7 @@ FOODS = [
             "Shredded and sliced cheddar spoil faster than a block, so use them first.",
         ],
         common_mistake="Throwing out a whole block for one small spot of mold. The USDA says hard cheese can be saved: "
-                       "cut off at least 1 inch around and below the spot, and keep the knife out of the mold. Then "
+                       "cut off at least {inch:1} around and below the spot, and keep the knife out of the mold. Then "
                        "wrap the rest in fresh paper. This only works for hard cheese, not soft cheese.",
         freezing="Cheddar freezes for about 6 months, but it turns crumbly. Grate it first, freeze it flat in a bag, "
                  "and use it straight from the freezer in cooking: pasta bakes, omelets, soups and toasties. "

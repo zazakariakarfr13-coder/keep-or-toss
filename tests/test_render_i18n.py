@@ -121,3 +121,11 @@ class CheckerHomeTests(unittest.TestCase):
 
     def test_english_home_has_no_strings_block(self):
         self.assertNotIn("checker-i18n", render_home(CTX))
+
+
+class InchTests(unittest.TestCase):
+    def test_inch_marker(self):
+        from kot.render import expand
+        self.assertEqual(expand("cut off at least {inch:1} around", "en"), "cut off at least 1 inch around")
+        self.assertEqual(expand("au moins {inch:1} autour", "fr"), "au moins 2,5 cm autour")
+        self.assertEqual(expand("{inch:1} على الأقل", "ar"), "<bdi>2.5 سم</bdi> على الأقل")
