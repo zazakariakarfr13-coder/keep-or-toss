@@ -1,20 +1,63 @@
 // "Is it still OK?" checker. Pure logic first (tested with node --test), DOM wiring after.
+// Words come from a JSON block on the page (#checker-i18n, made by kot/i18n.py); English is built in.
 
 const UNIT_HOURS = { hours: 1, days: 24, weeks: 168, months: 720, years: 8760 };
 
+const EN = {
+  lang: "en", lower_names: true,
+  pick_age: "Pick when it was opened or cooked.",
+  not_rec: "Not recommended: {food} should not be kept {place_in}.{better}",
+  better: " Store it in the fridge instead.",
+  frozen_ok: "Safe while frozen. Best quality within {span}.",
+  frozen_late: "Still safe while frozen; taste and texture fade after {span}.",
+  short_ok: "Eat it now or put it in the fridge. It is only safe {place_in} for {span}.",
+  short_late: "It has been out longer than {span}. Germs can grow without any smell or sign. Throw it out.",
+  fine: "Fine to eat. It lasts {span} {place_in}.",
+  end: "It is at the end of its safe time ({span} {place_in}). Eat it today or toss it.",
+  too_long: "It has been longer than {span} {place_in}. Throw it out, even if it looks fine.",
+  word_keep: "✓ KEEP", word_today: "⏱ USE TODAY", word_toss: "✕ TOSS",
+  choose_food: "Choose a food…", food: "Food", where_kept: "Where is it kept?",
+  when_opened: "When was it opened or cooked?", unit: "Unit", age_placeholder: "e.g. 3",
+  ago: { hours: "hours ago", days: "days ago", weeks: "weeks ago", months: "months ago" },
+  everything_about: "Everything about {food} →", source: "Source: {source}.",
+  results_one: "1 result.", results_many: "{n} results.", results_top: "Top 40 results.",
+  no_match: "No match. Try a simpler word, like “chicken” or “cheese”.",
+  places: { fridge: "Fridge", freezer: "Freezer", pantry: "Pantry", counter: "Counter" },
+  place_in: { fridge: "in the fridge", freezer: "in the freezer", pantry: "in the pantry", counter: "on the counter" },
+  categories: {}, not_rec_span: "Not recommended",
+};
+let S = EN;
+
+export function setStrings(s) { S = s ? { ...EN, ...s } : EN; }
+
+const fill = (tpl, vals) => tpl.replace(/\{(\w+)\}/g, (m, k) => (k in vals ? vals[k] : m));
+
+// Lowercase, drop French accents and Arabic short vowels, and even out letter forms, so "oeuf" finds
+// "Œufs" and "ارز" finds "الأرز". Arabic words also lose a leading "ال" (the).
+export function fold(text) {
+  return String(text).toLowerCase()
+    .replace(/œ/g, "oe").replace(/æ/g, "ae")
+    .normalize("NFD").replace(/[̀-ͯ]/g, "").normalize("NFC")
+    .replace(/[ً-ْٰـ]/g, "")
+    .replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+    .replace(/(^|[^\p{L}\p{N}])ال(?=\p{L}{2})/gu, "$1");
+}
+
+const words = (s) => s.split(/[^\p{L}\p{N}]+/u);
+
 export function matchItems(items, query, limit) {
   // items: [{name, key, rank}]; name matches beat keyword matches; pages (rank 0) beat quick answers (rank 1).
-  const q = query.trim().toLowerCase();
+  const q = fold(query.trim());
   if (!q) return [];
   const scored = [];
   for (const it of items) {
-    const n = it.name.toLowerCase();
-    const k = (it.key || n).toLowerCase();
+    const n = fold(it.name);
+    const k = fold(it.key || it.name);
     let score = -1;
     if (n.startsWith(q)) score = 0;
-    else if (n.split(/[^a-z0-9]+/).some((w) => w.startsWith(q))) score = 1;
+    else if (words(n).some((w) => w.startsWith(q))) score = 1;
     else if (n.includes(q)) score = 2;
-    else if (k.split(/[^a-z0-9]+/).some((w) => w.startsWith(q))) score = 3;
+    else if (words(k).some((w) => w.startsWith(q))) score = 3;
     // quick answers (rank 1) sit 1.5 steps lower, so a guide with the word in its name comes first
     if (score >= 0) scored.push([score + (it.rank ? 1.5 : 0), it]);
   }
@@ -23,27 +66,27 @@ export function matchItems(items, query, limit) {
 }
 
 export function matchFoods(names, query, limit) {
-  const q = query.trim().toLowerCase();
+  const q = fold(query.trim());
   if (!q) return [];
   const scored = [];
   for (const name of names) {
-    const n = name.toLowerCase();
+    const n = fold(name);
     let score = -1;
     if (n.startsWith(q)) score = 0;
-    else if (n.split(/[^a-z0-9]+/).some((w) => w.startsWith(q))) score = 1;
+    else if (words(n).some((w) => w.startsWith(q))) score = 1;
     else if (n.includes(q)) score = 2;
     if (score >= 0) scored.push([score, name]);
   }
   scored.sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]));
   return scored.slice(0, limit).map((x) => x[1]);
 }
-const PLACE_LABEL = { fridge: "fridge", freezer: "freezer", pantry: "pantry", counter: "counter" };
 
 export function placesFor(food) {
   return Object.keys(food.places).filter((p) => food.places[p] !== null);
 }
 
 export function spanText(s) {
+  if (s.text) return s.text; // made by the site generator in the page's language
   const unit = s.max === 1 ? s.unit.slice(0, -1) : s.unit;
   if (s.min === 0) return `up to ${s.max} ${unit}`;
   if (s.min === s.max) return `${s.max} ${unit}`;
@@ -52,36 +95,30 @@ export function spanText(s) {
 
 export function verdict(food, place, ageHours) {
   if (typeof ageHours !== "number" || Number.isNaN(ageHours) || ageHours < 0) {
-    return { verdict: null, reason: "Pick when it was opened or cooked." };
+    return { verdict: null, reason: S.pick_age };
   }
+  const foodName = S.lower_names ? food.name.toLowerCase() : food.name;
+  const place_in = S.place_in[place] || place;
   const s = food.places[place];
   if (!s) {
-    const better = food.places.fridge ? " Store it in the fridge instead." : "";
-    return { verdict: "toss", reason: `Not recommended: ${food.name.toLowerCase()} should not be kept on the ${PLACE_LABEL[place] || place}.${better}` };
+    const better = food.places.fridge ? S.better : "";
+    return { verdict: "toss", reason: fill(S.not_rec, { food: foodName, place_in, better }) };
   }
   const span = spanText(s);
+  const v = { span, place_in };
   if (place === "freezer") {
-    if (ageHours <= s.maxHours) {
-      return { verdict: "keep", reason: `Safe while frozen. Best quality within ${span}.` };
-    }
-    return { verdict: "keep", reason: `Still safe while frozen; taste and texture fade after ${span}.` };
+    return { verdict: "keep", reason: fill(ageHours <= s.maxHours ? S.frozen_ok : S.frozen_late, v) };
   }
   if (s.maxHours <= 24) {
-    if (ageHours <= s.maxHours) {
-      return { verdict: "use-today", reason: `Eat it now or put it in the fridge. It is only safe on the ${place} for ${span}.` };
-    }
-    return { verdict: "toss", reason: `It has been out longer than ${span}. Germs can grow without any smell or sign. Throw it out.` };
+    if (ageHours <= s.maxHours) return { verdict: "use-today", reason: fill(S.short_ok, v) };
+    return { verdict: "toss", reason: fill(S.short_late, v) };
   }
-  if (ageHours <= s.maxHours - 24) {
-    return { verdict: "keep", reason: `Fine to eat. It lasts ${span} in the ${place}.` };
-  }
-  if (ageHours <= s.maxHours) {
-    return { verdict: "use-today", reason: `It is at the end of its safe time (${span} in the ${place}). Eat it today or toss it.` };
-  }
-  return { verdict: "toss", reason: `It has been longer than ${span} in the ${place}. Throw it out, even if it looks fine.` };
+  if (ageHours <= s.maxHours - 24) return { verdict: "keep", reason: fill(S.fine, v) };
+  if (ageHours <= s.maxHours) return { verdict: "use-today", reason: fill(S.end, v) };
+  return { verdict: "toss", reason: fill(S.too_long, v) };
 }
 
-const WORD = { keep: ["keep", "✓ KEEP"], "use-today": ["today", "⏱ USE TODAY"], toss: ["toss", "✕ TOSS"] };
+const WORD = () => ({ keep: ["keep", S.word_keep], "use-today": ["today", S.word_today], toss: ["toss", S.word_toss] });
 
 function el(tag, attrs = {}, text = "") {
   const n = document.createElement(tag);
@@ -91,25 +128,26 @@ function el(tag, attrs = {}, text = "") {
 }
 
 export async function initChecker(root) {
-  const res = await fetch(new URL("../checker.json", import.meta.url));
+  const res = await fetch(root.dataset.src ? new URL(root.dataset.src, location.href) : new URL("../checker.json", import.meta.url));
   const foods = await res.json();
   const bySlug = Object.fromEntries(foods.map((f) => [f.slug, f]));
 
   const form = el("form", { class: "checker-form", novalidate: "" });
   const foodSel = el("select", { id: "ck-food" });
-  foodSel.append(el("option", { value: "" }, "Choose a food…"));
+  foodSel.append(el("option", { value: "" }, S.choose_food));
   const groups = {};
-  for (const f of foods) {
+  const sorted = S.lang === "en" ? foods : [...foods].sort((a, b) => a.name.localeCompare(b.name, S.lang));
+  for (const f of sorted) {
     if (!groups[f.category]) {
-      groups[f.category] = el("optgroup", { label: f.category[0].toUpperCase() + f.category.slice(1) });
+      groups[f.category] = el("optgroup", { label: S.categories[f.category] || f.category[0].toUpperCase() + f.category.slice(1) });
       foodSel.append(groups[f.category]);
     }
     groups[f.category].append(el("option", { value: f.slug }, f.name));
   }
   const placeSel = el("select", { id: "ck-place" });
-  const ageNum = el("input", { id: "ck-age", type: "number", min: "0", step: "1", inputmode: "numeric", placeholder: "e.g. 3" });
-  const ageUnit = el("select", { id: "ck-unit", "aria-label": "Unit" });
-  for (const u of ["hours", "days", "weeks", "months"]) ageUnit.append(el("option", { value: u }, `${u} ago`));
+  const ageNum = el("input", { id: "ck-age", type: "number", min: "0", step: "1", inputmode: "numeric", placeholder: S.age_placeholder });
+  const ageUnit = el("select", { id: "ck-unit", "aria-label": S.unit });
+  for (const u of ["hours", "days", "weeks", "months"]) ageUnit.append(el("option", { value: u }, S.ago[u]));
   ageUnit.value = "days";
 
   const field = (label, forId, ...controls) => {
@@ -122,8 +160,8 @@ export async function initChecker(root) {
     } else d.append(controls[0]);
     return d;
   };
-  form.append(field("Food", "ck-food", foodSel), field("Where is it kept?", "ck-place", placeSel),
-    field("When was it opened or cooked?", "ck-age", ageNum, ageUnit));
+  form.append(field(S.food, "ck-food", foodSel), field(S.where_kept, "ck-place", placeSel),
+    field(S.when_opened, "ck-age", ageNum, ageUnit));
   const out = el("div", { class: "checker-result", "aria-live": "polite" });
   root.append(form, out);
 
@@ -131,7 +169,7 @@ export async function initChecker(root) {
     const f = bySlug[foodSel.value];
     placeSel.replaceChildren();
     if (!f) return;
-    for (const p of placesFor(f)) placeSel.append(el("option", { value: p }, p[0].toUpperCase() + p.slice(1)));
+    for (const p of placesFor(f)) placeSel.append(el("option", { value: p }, S.places[p] || p));
   };
   const show = () => {
     out.replaceChildren();
@@ -141,16 +179,16 @@ export async function initChecker(root) {
     const hours = Number(ageNum.value) * UNIT_HOURS[ageUnit.value];
     const v = verdict(f, placeSel.value, hours);
     if (!v.verdict) { out.append(el("p", {}, v.reason)); return; }
-    const [cls, word] = WORD[v.verdict];
+    const [cls, word] = WORD()[v.verdict];
     out.className = `checker-result verdict verdict-${cls}`;
     out.append(el("p", { class: "verdict-word" }, word), el("p", {}, v.reason));
     const note = f.places[placeSel.value]?.note;
     if (note) out.append(el("p", { class: "note" }, note));
     if (f.page) {
       out.append(el("p"));
-      out.lastChild.append(el("a", { href: `food/${f.slug}/` }, `Everything about ${f.name.toLowerCase()} →`));
+      out.lastChild.append(el("a", { href: `food/${f.slug}/` }, fill(S.everything_about, { food: S.lower_names ? f.name.toLowerCase() : f.name })));
     } else {
-      out.append(el("p", { class: "source" }, `Source: ${f.source}.`));
+      out.append(el("p", { class: "source" }, fill(S.source, { source: f.source })));
     }
   };
   foodSel.addEventListener("change", () => { fillPlaces(); show(); });
@@ -186,8 +224,8 @@ function initSearch(api) {
     for (const it of hits) { it.li.hidden = false; list.append(it.li); }
     if (count) {
       count.textContent = !input.value.trim() ? ""
-        : hits.length ? `${hits.length === 40 ? "Top 40" : hits.length} result${hits.length === 1 ? "" : "s"}.`
-        : "No match. Try a simpler word, like “chicken” or “cheese”.";
+        : hits.length ? (hits.length === 40 ? S.results_top : hits.length === 1 ? S.results_one : fill(S.results_many, { n: hits.length }))
+        : S.no_match;
     }
   };
   render();
@@ -208,6 +246,8 @@ function initSearch(api) {
 }
 
 if (typeof document !== "undefined") {
+  const block = document.getElementById("checker-i18n");
+  if (block) setStrings(JSON.parse(block.textContent));
   const root = document.querySelector("[data-checker]");
   if (root) initChecker(root).then(initSearch);
   else initSearch(null);

@@ -31,7 +31,7 @@ def checker_data(foods, quick=(), lang: str = "en") -> list[dict]:
         places = {}
         for place, s in f.storage.items():
             places[place] = None if s is None else {
-                "min": s.min, "max": s.max, "unit": s.unit, "maxHours": s.max_hours(),
+                "min": s.min, "max": s.max, "unit": s.unit, "maxHours": s.max_hours(), "text": render.span_text(s, lang),
                 "basis": "quality" if place == "freezer" else "safety",
                 "note": render.expand_plain(s.note, lang) if s.note else "",
             }

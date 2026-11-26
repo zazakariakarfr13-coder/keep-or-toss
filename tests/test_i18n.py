@@ -68,3 +68,19 @@ class I18nTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CheckerStringsTests(unittest.TestCase):
+    def test_checker_catalogs_have_same_keys(self):
+        from kot.i18n import CHECKER
+        self.assertEqual(set(CHECKER["en"]), set(CHECKER["fr"]))
+        self.assertEqual(set(CHECKER["en"]), set(CHECKER["ar"]))
+
+    def test_js_test_strings_are_current(self):
+        import json
+        from pathlib import Path
+        from kot.i18n import checker_strings
+        for lang in ("fr", "ar"):
+            f = Path(__file__).parent / "js" / f"strings.{lang}.json"
+            self.assertEqual(json.loads(f.read_text(encoding="utf-8")), checker_strings(lang),
+                             f"run: py -3 -m kot.i18n dump tests/js")

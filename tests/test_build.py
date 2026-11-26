@@ -82,8 +82,6 @@ class BuildTests(unittest.TestCase):
         for lang in ("fr", "ar"):
             xx = json.loads((self.out / lang / "checker.json").read_text(encoding="utf-8"))
             self.assertEqual([d["slug"] for d in en], [d["slug"] for d in xx])
-            self.assertEqual([d["places"] for d in en if not any(p and p["note"] for p in d["places"].values())],
-                             [d["places"] for d in xx if not any(p and p["note"] for p in d["places"].values())])
             self.assertEqual([{k: (v and v["maxHours"]) for k, v in d["places"].items()} for d in en],
                              [{k: (v and v["maxHours"]) for k, v in d["places"].items()} for d in xx])
         fr = json.loads((self.out / "fr/checker.json").read_text(encoding="utf-8"))
@@ -106,3 +104,15 @@ class BuildTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CheckerTextTests(unittest.TestCase):
+    def test_checker_rows_carry_span_text_per_language(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "s"
+            args = ([RICE, EGGS], [], [], [])
+            build(out, *args, translations=mirror(*args))
+            ar = json.loads((out / "ar/checker.json").read_text(encoding="utf-8"))
+            en = json.loads((out / "checker.json").read_text(encoding="utf-8"))
+            self.assertEqual(next(d for d in ar if d["slug"] == "cooked-rice")["places"]["fridge"]["text"], "من 3 إلى 4 أيام")
+            self.assertEqual(next(d for d in en if d["slug"] == "cooked-rice")["places"]["fridge"]["text"], "3–4 days")

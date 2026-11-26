@@ -109,3 +109,15 @@ class I18nRenderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CheckerHomeTests(unittest.TestCase):
+    def test_home_carries_checker_strings(self):
+        import json
+        html = render_home(AR_CTX)
+        block = re.search(r'<script type="application/json" id="checker-i18n">(.*?)</script>', html, re.S).group(1)
+        self.assertEqual(json.loads(block)["word_toss"], "✕ تخلّص منه")
+        self.assertIn('data-checker data-src="checker.json"', html)
+
+    def test_english_home_has_no_strings_block(self):
+        self.assertNotIn("checker-i18n", render_home(CTX))

@@ -1,0 +1,60 @@
+{
+ "lower_names": false,
+ "pick_age": "Indiquez quand il a été ouvert ou cuit.",
+ "not_rec": "Déconseillé : cet aliment ({food}) ne se garde pas {place_in}.{better}",
+ "better": " Gardez-le plutôt au réfrigérateur.",
+ "frozen_ok": "Sans risque tant qu’il reste congelé. Qualité optimale pendant {span}.",
+ "frozen_late": "Toujours sans risque tant qu’il reste congelé ; le goût et la texture se dégradent après {span}.",
+ "short_ok": "Mangez-le maintenant ou mettez-le au réfrigérateur. Il ne reste sûr {place_in} que {span}.",
+ "short_late": "Il est resté dehors plus de {span}. Les microbes peuvent se multiplier sans odeur ni signe visible. Jetez-le.",
+ "fine": "Bon à manger. Il se garde {span} {place_in}.",
+ "end": "Il arrive au bout de sa durée sûre ({span} {place_in}). Mangez-le aujourd’hui ou jetez-le.",
+ "too_long": "Il est resté plus de {span} {place_in}. Jetez-le, même s’il a l’air bon.",
+ "word_keep": "✓ À GARDER",
+ "word_today": "⏱ À MANGER AUJOURD’HUI",
+ "word_toss": "✕ À JETER",
+ "choose_food": "Choisissez un aliment…",
+ "food": "Aliment",
+ "where_kept": "Où est-il rangé ?",
+ "when_opened": "Ouvert ou cuit il y a combien de temps ?",
+ "unit": "Unité",
+ "age_placeholder": "ex. 3",
+ "ago": {
+  "hours": "heures",
+  "days": "jours",
+  "weeks": "semaines",
+  "months": "mois"
+ },
+ "everything_about": "Tout savoir : {food} →",
+ "source": "Source : {source}.",
+ "results_one": "1 résultat.",
+ "results_many": "{n} résultats.",
+ "results_top": "Les 40 premiers résultats.",
+ "no_match": "Aucun résultat. Essayez un mot plus simple, comme « poulet » ou « fromage ».",
+ "lang": "fr",
+ "places": {
+  "fridge": "Réfrigérateur",
+  "freezer": "Congélateur",
+  "pantry": "Placard",
+  "counter": "Température ambiante"
+ },
+ "place_in": {
+  "fridge": "au réfrigérateur",
+  "freezer": "au congélateur",
+  "pantry": "dans le placard",
+  "counter": "à température ambiante"
+ },
+ "categories": {
+  "dairy": "Produits laitiers",
+  "eggs": "Œufs",
+  "meat": "Viande et volaille",
+  "seafood": "Poisson et fruits de mer",
+  "leftovers": "Restes et plats cuisinés",
+  "produce": "Fruits et légumes",
+  "bakery": "Pain et viennoiserie",
+  "pantry": "Épicerie sèche",
+  "condiments": "Sauces et condiments",
+  "drinks": "Boissons"
+ },
+ "not_rec_span": "Déconseillé"
+}

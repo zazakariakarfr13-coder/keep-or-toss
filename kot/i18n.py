@@ -479,3 +479,91 @@ def t(lang: str, key: str, **kw) -> str:
     if kw:
         text = text.format(**kw)
     return fr_typo(text) if lang == "fr" else text
+
+
+# ---------- checker (static/checker.js) ----------
+# Templates use {food}, {span}, {place_in}, {better}, {n}, {source}. Span texts come ready-made in
+# checker.json (span_text above), so the script never builds Arabic plurals itself.
+
+CHECKER: dict[str, dict] = {
+    "en": {
+        "lower_names": True,
+        "pick_age": "Pick when it was opened or cooked.",
+        "not_rec": "Not recommended: {food} should not be kept {place_in}.{better}",
+        "better": " Store it in the fridge instead.",
+        "frozen_ok": "Safe while frozen. Best quality within {span}.",
+        "frozen_late": "Still safe while frozen; taste and texture fade after {span}.",
+        "short_ok": "Eat it now or put it in the fridge. It is only safe {place_in} for {span}.",
+        "short_late": "It has been out longer than {span}. Germs can grow without any smell or sign. Throw it out.",
+        "fine": "Fine to eat. It lasts {span} {place_in}.",
+        "end": "It is at the end of its safe time ({span} {place_in}). Eat it today or toss it.",
+        "too_long": "It has been longer than {span} {place_in}. Throw it out, even if it looks fine.",
+        "word_keep": "✓ KEEP", "word_today": "⏱ USE TODAY", "word_toss": "✕ TOSS",
+        "choose_food": "Choose a food…", "food": "Food", "where_kept": "Where is it kept?",
+        "when_opened": "When was it opened or cooked?", "unit": "Unit", "age_placeholder": "e.g. 3",
+        "ago": {"hours": "hours ago", "days": "days ago", "weeks": "weeks ago", "months": "months ago"},
+        "everything_about": "Everything about {food} →", "source": "Source: {source}.",
+        "results_one": "1 result.", "results_many": "{n} results.", "results_top": "Top 40 results.",
+        "no_match": "No match. Try a simpler word, like “chicken” or “cheese”.",
+    },
+    "fr": {
+        "lower_names": False,
+        "pick_age": "Indiquez quand il a été ouvert ou cuit.",
+        "not_rec": "Déconseillé : cet aliment ({food}) ne se garde pas {place_in}.{better}",
+        "better": " Gardez-le plutôt au réfrigérateur.",
+        "frozen_ok": "Sans risque tant qu’il reste congelé. Qualité optimale pendant {span}.",
+        "frozen_late": "Toujours sans risque tant qu’il reste congelé ; le goût et la texture se dégradent après {span}.",
+        "short_ok": "Mangez-le maintenant ou mettez-le au réfrigérateur. Il ne reste sûr {place_in} que {span}.",
+        "short_late": "Il est resté dehors plus de {span}. Les microbes peuvent se multiplier sans odeur ni signe visible. Jetez-le.",
+        "fine": "Bon à manger. Il se garde {span} {place_in}.",
+        "end": "Il arrive au bout de sa durée sûre ({span} {place_in}). Mangez-le aujourd’hui ou jetez-le.",
+        "too_long": "Il est resté plus de {span} {place_in}. Jetez-le, même s’il a l’air bon.",
+        "word_keep": "✓ À GARDER", "word_today": "⏱ À MANGER AUJOURD’HUI", "word_toss": "✕ À JETER",
+        "choose_food": "Choisissez un aliment…", "food": "Aliment", "where_kept": "Où est-il rangé ?",
+        "when_opened": "Ouvert ou cuit il y a combien de temps ?", "unit": "Unité", "age_placeholder": "ex. 3",
+        "ago": {"hours": "heures", "days": "jours", "weeks": "semaines", "months": "mois"},
+        "everything_about": "Tout savoir : {food} →", "source": "Source : {source}.",
+        "results_one": "1 résultat.", "results_many": "{n} résultats.", "results_top": "Les 40 premiers résultats.",
+        "no_match": "Aucun résultat. Essayez un mot plus simple, comme « poulet » ou « fromage ».",
+    },
+    "ar": {
+        "lower_names": False,
+        "pick_age": "اختر متى فُتح أو طُبخ.",
+        "not_rec": "غير مستحسن: لا يُحفظ هذا الطعام ({food}) {place_in}.{better}",
+        "better": " احفظه في الثلاجة بدلًا من ذلك.",
+        "frozen_ok": "آمن ما دام مجمَّدًا. أفضل جودة خلال {span}.",
+        "frozen_late": "ما زال آمنًا ما دام مجمَّدًا، لكن الطعم والقوام يضعفان بعد {span}.",
+        "short_ok": "كُله الآن أو ضعه في الثلاجة. هو آمن {place_in} مدة {span} فقط.",
+        "short_late": "بقي خارج الثلاجة أكثر من {span}. قد تتكاثر الجراثيم دون أي رائحة أو علامة. تخلّص منه.",
+        "fine": "صالح للأكل. يدوم {span} {place_in}.",
+        "end": "وصل إلى نهاية مدته الآمنة ({span} {place_in}). كُله اليوم أو تخلّص منه.",
+        "too_long": "مضى عليه أكثر من {span} {place_in}. تخلّص منه، حتى لو بدا سليمًا.",
+        "word_keep": "✓ احتفظ به", "word_today": "⏱ كُله اليوم", "word_toss": "✕ تخلّص منه",
+        "choose_food": "اختر طعامًا…", "food": "الطعام", "where_kept": "أين تحفظه؟",
+        "when_opened": "منذ متى فُتح أو طُبخ؟", "unit": "الوحدة", "age_placeholder": "مثلًا 3",
+        "ago": {"hours": "ساعات", "days": "أيام", "weeks": "أسابيع", "months": "أشهر"},
+        "everything_about": "كل شيء عن: {food} ←", "source": "المصدر: {source}.",
+        "results_one": "نتيجة واحدة.", "results_many": "عدد النتائج: {n}.", "results_top": "أول 40 نتيجة.",
+        "no_match": "لا نتيجة. جرّب كلمة أبسط، مثل «دجاج» أو «جبن».",
+    },
+}
+
+
+def checker_strings(lang: str) -> dict:
+    """Everything static/checker.js needs to speak one language (embedded as JSON on the home page)."""
+    s = dict(CHECKER[lang])
+    if lang == "fr":
+        s = {k: (fr_typo(v) if isinstance(v, str) else v) for k, v in s.items()}
+    s.update(lang=lang, places=dict(PLACE[lang]), place_in=dict(PLACE_IN[lang]), categories=dict(CATEGORY[lang]),
+             not_rec_span=span_text(None, lang))
+    return s
+
+
+if __name__ == "__main__":  # py -3 -m kot.i18n dump tests/js   (refresh the strings the JS tests read)
+    import json
+    import sys
+    from pathlib import Path
+    if len(sys.argv) == 3 and sys.argv[1] == "dump":
+        for lang in ("fr", "ar"):
+            Path(sys.argv[2], f"strings.{lang}.json").write_text(
+                json.dumps(checker_strings(lang), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

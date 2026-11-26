@@ -577,7 +577,11 @@ def render_home(ctx: dict) -> str:
         '</div><div class="home-aside">',
         f'<section class="answer checker" id="check" aria-label="{t(lang, "checker_aria")}">'
         f'<p class="lead">{t(lang, "checker_lead")}</p>'
-        '<div class="checker-app" data-checker></div>'
+        + ('<div class="checker-app" data-checker></div>' if lang == "en" else
+           '<div class="checker-app" data-checker data-src="checker.json"></div>'
+           '<script type="application/json" id="checker-i18n">'
+           + json.dumps(i18n.checker_strings(lang), ensure_ascii=False).replace("</", "<\\/") + "</script>")
+        +
         f'<noscript><p>{t(lang, "noscript")}</p></noscript>'
         "</section>",
         f'<section><h2>{t(lang, "full_guides")}</h2><ul class="cat-grid">{cats}</ul></section>',
