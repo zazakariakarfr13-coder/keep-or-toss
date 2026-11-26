@@ -8,6 +8,7 @@ from kot.build import build
 from kot.schema import QuickFood, Span
 from tests.test_render import make_guide
 from tests.test_schema import make_food, make_leftout
+from tests.fixtures.tr_small import mirror
 
 RICE = make_food(storage={"fridge": Span(3, 4, "days", "Don't skip {temp:40}."), "freezer": Span(1, 2, "months"), "counter": None})
 EGGS = make_food(slug="eggs", name="Eggs", category="eggs", question="How long do eggs last?",
@@ -19,7 +20,8 @@ class BuildTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.out = Path(self.tmp.name) / "_site"
         self.quick = [QuickFood("ketchup", "Ketchup", "condiments", {"fridge": Span(6, 6, "months")}, "USDA FoodKeeper")]
-        self.paths = build(self.out, [RICE, EGGS], [make_leftout()], [make_guide()], self.quick)
+        args = ([RICE, EGGS], [make_leftout()], [make_guide()], self.quick)
+        self.paths = build(self.out, *args, translations=mirror(*args))
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -58,6 +60,44 @@ class BuildTests(unittest.TestCase):
         self.assertIn("FoodKeeper", k["source"])
         self.assertTrue(next(d for d in data if d["slug"] == "cooked-rice")["page"])
         self.assertFalse((self.out / "food/ketchup").exists(), "quick foods must not get pages")
+
+    def test_every_page_in_three_languages(self):
+        for p in ["", "food/cooked-rice/", "category/eggs/", "about/", "left-out/rice-left-out-overnight/"]:
+            for pre in ["", "fr/", "ar/"]:
+                self.assertTrue((self.out / pre / p / "index.html").is_file(), pre + p)
+                self.assertIn(pre + p, self.paths)
+        self.assertFalse((self.out / "fr/404.html").exists(), "one 404 page for the whole site")
+        self.assertFalse((self.out / "fr/static").exists(), "static files are shared")
+
+    def test_sitemap_has_alternates(self):
+        sm = (self.out / "sitemap.xml").read_text(encoding="utf-8")
+        self.assertIn('xmlns:xhtml="http://www.w3.org/1999/xhtml"', sm)
+        self.assertIn(f"<loc>{config.BASE_URL}ar/food/eggs/</loc>", sm)
+        self.assertIn(f'<xhtml:link rel="alternate" hreflang="fr" href="{config.BASE_URL}fr/food/eggs/"/>', sm)
+        self.assertIn(f'<xhtml:link rel="alternate" hreflang="x-default" href="{config.BASE_URL}food/eggs/"/>', sm)
+        self.assertEqual(sm.count("<url>"), len(self.paths))
+
+    def test_checker_json_per_language_same_numbers(self):
+        en = json.loads((self.out / "checker.json").read_text(encoding="utf-8"))
+        for lang in ("fr", "ar"):
+            xx = json.loads((self.out / lang / "checker.json").read_text(encoding="utf-8"))
+            self.assertEqual([d["slug"] for d in en], [d["slug"] for d in xx])
+            self.assertEqual([d["places"] for d in en if not any(p and p["note"] for p in d["places"].values())],
+                             [d["places"] for d in xx if not any(p and p["note"] for p in d["places"].values())])
+            self.assertEqual([{k: (v and v["maxHours"]) for k, v in d["places"].items()} for d in en],
+                             [{k: (v and v["maxHours"]) for k, v in d["places"].items()} for d in xx])
+        fr = json.loads((self.out / "fr/checker.json").read_text(encoding="utf-8"))
+        self.assertEqual(next(d for d in fr if d["slug"] == "cooked-rice")["name"], "Cooked rice (fr)")
+        self.assertEqual(next(d for d in fr if d["slug"] == "cooked-rice")["places"]["fridge"]["note"],
+                         "Don’t skip 4 °C (40 °F).".replace("’", "'").replace(" ", " "))
+
+    def test_english_checker_json_has_no_language_tag(self):
+        en = json.loads((self.out / "checker.json").read_text(encoding="utf-8"))
+        self.assertEqual(next(d for d in en if d["slug"] == "cooked-rice")["name"], "Cooked rice")
+
+    def test_missing_translation_fails_build(self):
+        with self.assertRaisesRegex(ValueError, "fr/cooked-rice: missing"):
+            build(Path(self.tmp.name) / "bad2", [RICE], [], [], [], translations={"fr": {}, "ar": {}})
 
     def test_build_fails_on_invalid_data(self):
         with self.assertRaises(ValueError):

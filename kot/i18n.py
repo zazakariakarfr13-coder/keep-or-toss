@@ -164,6 +164,8 @@ UI: dict[str, dict[str, str]] = {
     "en": {
         "language": "Language",
         "breadcrumb": "Breadcrumb",
+        "checker_source_page": "USDA and FDA sources listed on its page",
+        "checker_source_quick": "USDA FoodKeeper and FSIS food safety guidance",
         "home": "Home",
         "home_aria": "Keep or Toss home",
         "menu": "Menu",
@@ -265,6 +267,8 @@ UI: dict[str, dict[str, str]] = {
     "fr": {
         "language": "Langue",
         "breadcrumb": "Fil d’Ariane",
+        "checker_source_page": "les sources de l’USDA et de la FDA citées sur sa page",
+        "checker_source_quick": "USDA FoodKeeper et les conseils de sécurité alimentaire de la FSIS",
         "home": "Accueil",
         "home_aria": "Accueil de Keep or Toss",
         "menu": "Menu",
@@ -307,8 +311,7 @@ UI: dict[str, dict[str, str]] = {
         "how_long_food": "{food} : combien de temps ça se garde ? →",
         "short_answer": "En bref",
         "hub_title": "{name} : combien de temps ça se garde ?",
-        "hub_desc": "Combien de temps se gardent les aliments de la catégorie « {name} » au réfrigérateur, "
-                    "au congélateur et dans le placard, avec des réponses claires : garder ou jeter.",
+        "hub_desc": "Combien de temps se gardent les aliments « {name} » au frigo, au congélateur et au placard : garder ou jeter, une réponse claire.",
         "hint_fridge": "réfrigérateur : {span}",
         "other_categories": "Autres catégories",
         "badge_food": "Guide aliment",
@@ -334,8 +337,7 @@ UI: dict[str, dict[str, str]] = {
         "noscript": "Le vérificateur a besoin de JavaScript. La liste ci-dessus donne les mêmes durées en texte simple.",
         "full_guides": "Tous les guides par type",
         "home_title": "Combien de temps se garde un aliment ?",
-        "home_desc": "Votre aliment est-il encore bon ? Garder ou jeter : des réponses pour {n} aliments au réfrigérateur, "
-                     "au congélateur et dans le placard, d’après des sources officielles de sécurité alimentaire.",
+        "home_desc": "Votre aliment est-il encore bon ? Garder ou jeter : des réponses pour {n} aliments au frigo, au congélateur et au placard, de sources officielles.",
         "disclaimer": "Conseils généraux, sans garantie. Dans le doute, jetez-le.",
         "sources_in_english": "Les sources officielles sont en anglais.",
         "about_desc": "Qui fait Keep or Toss, pourquoi le site existe et d’où viennent les durées de conservation.",
@@ -368,6 +370,8 @@ UI: dict[str, dict[str, str]] = {
     "ar": {
         "language": "اللغة",
         "breadcrumb": "مسار التنقل",
+        "checker_source_page": "مصادر USDA وFDA المذكورة في صفحته",
+        "checker_source_quick": "USDA FoodKeeper وإرشادات سلامة الغذاء من FSIS",
         "home": "الرئيسية",
         "home_aria": "الصفحة الرئيسية لموقع Keep or Toss",
         "menu": "القائمة",

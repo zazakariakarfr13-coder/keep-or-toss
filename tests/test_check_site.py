@@ -2,6 +2,8 @@ import importlib.util
 from dataclasses import replace
 import tempfile
 import unittest
+
+from tests.fixtures.tr_small import mirror
 from pathlib import Path
 
 from data.foods_leftovers import FOODS
@@ -21,7 +23,7 @@ class CheckSiteTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.site = Path(self.tmp.name) / "_site"
-        build(self.site, [RICE], [], [])
+        build(self.site, [RICE], [], [], translations=mirror([RICE]))
         self.page = self.site / "food/cooked-rice/index.html"
 
     def tearDown(self):

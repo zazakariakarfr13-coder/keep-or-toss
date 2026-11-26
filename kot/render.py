@@ -257,7 +257,7 @@ def shell(path: str, title: str, description: str, body: str, ctx: dict, *,
         f'<a class="logo" href="{L("")}" aria-label="{t(lang, "home_aria")}">'
         '<svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="2" width="20" height="28" rx="4"/>'
         '<path d="M6 12h20M10 6v3M10 16v5"/><path class="tick" d="M14 21l3 3 6-7"/></svg>'
-        '<span lang="en" dir="ltr">Keep <em>or</em> Toss</span></a>'
+        f'<span{"" if lang == "en" else " lang=\"en\" dir=\"ltr\""}>Keep <em>or</em> Toss</span></a>'
         f'<a class="header-cta" href="{L("")}#check">{t(lang, "check_a_food")}</a>'
         f'{switcher(path, lang, absolute) if path != "404.html" else ""}'
         f'{_menu(ctx, L)}'
