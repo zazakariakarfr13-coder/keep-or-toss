@@ -1,5 +1,9 @@
 """Answer-first HTML pages. Every internal link is relative so the site works on
-github.io today and on a custom domain later."""
+github.io today and on a custom domain later.
+
+Pages are rendered in ctx["lang"] ("en", "fr" or "ar"). Inside this module every page path is the
+English path ("food/eggs/"); shell() adds the language folder ("fr/food/eggs/") where a URL needs it,
+so relative links between pages of one language work unchanged."""
 from __future__ import annotations
 
 import json
@@ -7,10 +11,11 @@ import posixpath
 import re
 from html import escape
 
-from kot import config
+from kot import config, i18n
+from kot.i18n import LANGS, LOCALE, PREFIX, SWITCH_LABEL, category_name, dir_of, fr_typo, place_name, t
 from kot.schema import Food, Guide, LeftOut, Span
 
-PLACE_LABEL = {"fridge": "Fridge", "freezer": "Freezer", "pantry": "Pantry", "counter": "Counter"}
+PLACE_LABEL = i18n.PLACE["en"]
 
 ICONS = {
     "fridge": '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 9h14M8 5v2M8 12v4"/></svg>',
@@ -19,11 +24,7 @@ ICONS = {
     "counter": '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
 }
 
-VERDICT = {
-    "toss": ("toss", "✕ TOSS"),
-    "keep": ("keep", "✓ KEEP"),
-    "depends": ("today", "⏱ IT DEPENDS"),
-}
+VERDICT = {"toss": "toss", "keep": "keep", "depends": "today"}
 
 _TEMP = re.compile(r"\{temp:(-?\d+)\}")
 
@@ -39,6 +40,11 @@ def url_for(kind: str, slug: str = "") -> str:
     return f"{kind}/"
 
 
+def site_path(lang: str, path: str) -> str:
+    """The page's real path in the built site: "fr/" + "food/eggs/"."""
+    return PREFIX[lang] + path
+
+
 def rel(from_path: str, to_path: str) -> str:
     """Relative link between two site paths (directories end with '/')."""
     from_dir = from_path.rstrip("/") or "."
@@ -51,41 +57,41 @@ def rel(from_path: str, to_path: str) -> str:
     return "" if r == "./" and from_path == "" else r
 
 
-def fmt_temp(f: int) -> str:
-    return f"{f}°F ({round((f - 32) * 5 / 9)}°C)"
+def fmt_temp(f: int, lang: str = "en") -> str:
+    return i18n.fmt_temp(f, lang)
 
 
-def expand(text: str) -> str:
-    """Escape data, then expand {temp:N} markers."""
-    return _TEMP.sub(lambda m: fmt_temp(int(m.group(1))), escape(text))
+def span_text(s: Span | None, lang: str = "en") -> str:
+    return i18n.span_text(s, lang)
 
 
-def expand_plain(text: str) -> str:
+def expand(text: str, lang: str = "en") -> str:
+    """Escape data, then expand {temp:N} markers (isolated left-to-right inside Arabic text)."""
+    def temp(m):
+        s = fmt_temp(int(m.group(1)), lang)
+        return f"<bdi>{s}</bdi>" if lang == "ar" else s
+    out = _TEMP.sub(temp, escape(text))
+    return fr_typo(out) if lang == "fr" else out
+
+
+def expand_plain(text: str, lang: str = "en") -> str:
     """Expand {temp:N} markers without HTML escaping (for JSON data read as text)."""
-    return _TEMP.sub(lambda m: fmt_temp(int(m.group(1))), text)
+    out = _TEMP.sub(lambda m: fmt_temp(int(m.group(1)), lang), text)
+    return fr_typo(out) if lang == "fr" else out
 
 
-def _num(x: float) -> str:
-    return str(int(x)) if float(x).is_integer() else str(x)
+def _txt(text: str, lang: str) -> str:
+    """Escape a short data string (a name or title) with French spacing."""
+    return fr_typo(escape(text)) if lang == "fr" else escape(text)
 
 
-def span_text(s: Span | None) -> str:
-    if s is None:
-        return "Not recommended"
-    unit = s.unit[:-1] if s.max == 1 else s.unit
-    if s.min == 0:
-        return f"up to {_num(s.max)} {unit}"
-    if s.min == s.max:
-        return f"{_num(s.max)} {unit}"
-    return f"{_num(s.min)}–{_num(s.max)} {unit}"
-
-
-def make_ctx(foods, leftout, guides, share_images=frozenset(), quick=(), art=None) -> dict:
+def make_ctx(foods, leftout, guides, share_images=frozenset(), quick=(), art=None, lang: str = "en") -> dict:
     sources = {}
     for item in [*foods, *leftout, *guides]:
         for s in item.sources:
             sources.setdefault(s.url, s)
     return {
+        "lang": lang,
         "foods_by_slug": {f.slug: f for f in foods},
         "leftout_by_slug": {lo.slug: lo for lo in leftout},
         "guides_by_slug": {g.slug: g for g in guides},
@@ -94,6 +100,10 @@ def make_ctx(foods, leftout, guides, share_images=frozenset(), quick=(), art=Non
         "quick_by_slug": {q.slug: q for q in quick},
         "art": dict(art or {}),
     }
+
+
+def _lang(ctx: dict) -> str:
+    return ctx.get("lang", "en")
 
 
 def _page_art(slug: str, ctx: dict) -> str:
@@ -114,41 +124,63 @@ def _path_of(slug: str, ctx: dict) -> tuple[str, str]:
     return url_for("guide", slug), g.title
 
 
+def _short(title: str) -> str:
+    """The part of a title before its colon (French titles use a spaced colon)."""
+    return title.split(":")[0].rstrip()
+
+
 # ---------- site menu (table of contents) ----------
 
 def _menu(ctx: dict, L) -> str:
     """A ☰ menu: main titles with their pages listed underneath. <details> works without JavaScript."""
+    lang = _lang(ctx)
+
     def link(href: str, name: str, cls: str = "") -> str:
         target = L(href)
         current = ' aria-current="page"' if target == "./" else ""
         klass = f' class="{cls}"' if cls else ""
-        return f'<a{klass} href="{target}"{current}>{escape(name)}</a>'
+        return f'<a{klass} href="{target}"{current}>{_txt(name, lang)}</a>'
 
     def group(title: str, inner: str) -> str:
-        return f'<li class="menu-group"><span class="menu-h">{escape(title)}</span><ul>{inner}</ul></li>'
+        return f'<li class="menu-group"><span class="menu-h">{title}</span><ul>{inner}</ul></li>'
 
     foods = ctx.get("foods_by_slug", {}).values()
     cats = ""
-    for c, name in config.CATEGORIES.items():
+    for c in config.CATEGORIES:
         in_cat = sorted((f for f in foods if f.category == c), key=lambda f: f.name)
         if in_cat:
             subs = "".join(f"<li>{link(url_for('food', f.slug), f.name)}</li>" for f in in_cat)
-            cats += f'<li>{link(url_for("category", c), name, "menu-sub")}<ul>{subs}</ul></li>'
-    los = "".join(f"<li>{link(url_for('leftout', lo.slug), lo.question.split(':')[0])}</li>"
+            cats += f'<li>{link(url_for("category", c), category_name(lang, c), "menu-sub")}<ul>{subs}</ul></li>'
+    los = "".join(f"<li>{link(url_for('leftout', lo.slug), _short(lo.question))}</li>"
                   for lo in ctx.get("leftout_by_slug", {}).values())
-    gds = "".join(f"<li>{link(url_for('guide', g.slug), g.title.split(':')[0])}</li>"
+    gds = "".join(f"<li>{link(url_for('guide', g.slug), _short(g.title))}</li>"
                   for g in ctx.get("guides_by_slug", {}).values())
     about = "".join(f"<li>{link(h, n)}</li>" for h, n in
-                    [("about/", "About Keep or Toss"), ("sources/", "Sources"), ("privacy/", "Privacy")])
-    body = (f'<li class="menu-group"><a class="menu-h" href="{L("")}#check">Check a food</a></li>'
-            + (group("Food guides", cats) if cats else "")
-            + (group("Left out too long?", los) if los else "")
-            + (group("Guides", gds) if gds else "")
-            + group("About", about))
-    return ('<details class="menu"><summary aria-label="Menu">'
+                    [("about/", t(lang, "about_kot")), ("sources/", t(lang, "sources")), ("privacy/", t(lang, "privacy"))])
+    body = (f'<li class="menu-group"><a class="menu-h" href="{L("")}#check">{t(lang, "check_a_food")}</a></li>'
+            + (group(t(lang, "food_guides"), cats) if cats else "")
+            + (group(t(lang, "left_out_q"), los) if los else "")
+            + (group(t(lang, "guides"), gds) if gds else "")
+            + group(t(lang, "about"), about))
+    return (f'<details class="menu"><summary aria-label="{t(lang, "menu")}">'
             '<svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
-            '<span>Menu</span></summary>'
-            f'<nav class="menu-panel" aria-label="Site contents"><ul class="menu-list">{body}</ul></nav></details>')
+            f'<span>{t(lang, "menu")}</span></summary>'
+            f'<nav class="menu-panel" aria-label="{t(lang, "site_contents")}"><ul class="menu-list">{body}</ul></nav></details>')
+
+
+def switcher(path: str, lang: str, absolute: bool = False) -> str:
+    """EN · FR · عربي — links to this same page in the other languages."""
+    here = site_path(lang, path)
+    items = []
+    for other in LANGS:
+        label = SWITCH_LABEL[other]
+        if other == lang:
+            items.append(f'<span aria-current="true">{label}</span>')
+            continue
+        to = site_path(other, path)
+        href = config.BASE_URL + to if absolute else (rel(here, to) or "./")
+        items.append(f'<a href="{href}" hreflang="{other}" lang="{other}">{label}</a>')
+    return f'<nav class="lang-switch" aria-label="{t(lang, "language")}">' + "".join(items) + "</nav>"
 
 
 # ---------- page shell ----------
@@ -156,28 +188,46 @@ def _menu(ctx: dict, L) -> str:
 def shell(path: str, title: str, description: str, body: str, ctx: dict, *,
           crumbs=None, jsonld=None, image_slug: str | None = None, absolute: bool = False,
           theme: str | None = None, side: dict | str | None = None) -> str:
+    lang = _lang(ctx)
+    here = site_path(lang, path)
+
     def L(to: str) -> str:
-        return config.BASE_URL + to if absolute else rel(path, to)
+        """Link to another page of this language."""
+        return config.BASE_URL + site_path(lang, to) if absolute else rel(path, to)
+
+    def S(to: str) -> str:
+        """Link to a shared file under static/ (one copy for every language)."""
+        return config.BASE_URL + to if absolute else rel(here, to)
 
     page_title = f"{title} | {config.SITE_NAME}" if path else f"{config.SITE_NAME}: {title}"
     img = (f"static/img/share/{image_slug}.png" if image_slug in ctx.get("share_images", ())
            else "static/img/share/default.png")
+    html_open = f'<html lang="{lang}" dir="rtl">' if dir_of(lang) == "rtl" else f'<html lang="{lang}">'
     head = [
-        '<!doctype html>', '<html lang="en">', '<head>', '<meta charset="utf-8">',
+        '<!doctype html>', html_open, '<head>', '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
-        f'<title>{escape(page_title)}</title>',
-        f'<meta name="description" content="{escape(description)}">',
-        f'<link rel="canonical" href="{config.BASE_URL}{path}">',
-        f'<meta property="og:title" content="{escape(title)}">',
-        f'<meta property="og:description" content="{escape(description)}">',
+        f'<title>{_txt(page_title, lang)}</title>',
+        f'<meta name="description" content="{_txt(description, lang)}">',
+        f'<link rel="canonical" href="{config.BASE_URL}{here}">',
+    ]
+    if path != "404.html":
+        head += [f'<link rel="alternate" hreflang="{other}" href="{config.BASE_URL}{site_path(other, path)}">'
+                 for other in LANGS]
+        head.append(f'<link rel="alternate" hreflang="x-default" href="{config.BASE_URL}{path}">')
+    head += [
+        f'<meta property="og:title" content="{_txt(title, lang)}">',
+        f'<meta property="og:description" content="{_txt(description, lang)}">',
         '<meta property="og:type" content="website">',
-        f'<meta property="og:url" content="{config.BASE_URL}{path}">',
+        f'<meta property="og:locale" content="{LOCALE[lang]}">',
+        f'<meta property="og:url" content="{config.BASE_URL}{here}">',
         f'<meta property="og:image" content="{config.BASE_URL}{img}">',
         '<meta name="twitter:card" content="summary_large_image">',
         '<meta name="theme-color" content="#0f6e8c">',
-        f'<link rel="icon" href="{L("static/favicon.svg")}" type="image/svg+xml">',
-        f'<link rel="stylesheet" href="{L("static/site.css")}">',
+        f'<link rel="icon" href="{S("static/favicon.svg")}" type="image/svg+xml">',
+        f'<link rel="stylesheet" href="{S("static/site.css")}">',
     ]
+    if lang == "ar":
+        head.append(f'<link rel="stylesheet" href="{S("static/lang-ar.css")}">')
     if config.GSC_TOKEN:
         head.append(f'<meta name="google-site-verification" content="{escape(config.GSC_TOKEN)}">')
     data = list(jsonld or [])
@@ -185,7 +235,7 @@ def shell(path: str, title: str, description: str, body: str, ctx: dict, *,
         data.append({
             "@context": "https://schema.org", "@type": "BreadcrumbList",
             "itemListElement": [
-                {"@type": "ListItem", "position": i + 1, "name": name, "item": config.BASE_URL + p}
+                {"@type": "ListItem", "position": i + 1, "name": name, "item": config.BASE_URL + site_path(lang, p)}
                 for i, (name, p) in enumerate(crumbs)
             ],
         })
@@ -198,29 +248,30 @@ def shell(path: str, title: str, description: str, body: str, ctx: dict, *,
 
     crumb_html = ""
     if crumbs:
-        items = [f'<a href="{L(p)}">{escape(n)}</a>' for n, p in crumbs[:-1]]
-        items.append(f'<span aria-current="page">{escape(crumbs[-1][0])}</span>')
-        crumb_html = '<nav class="crumbs" aria-label="Breadcrumb">' + " › ".join(items) + "</nav>"
+        items = [f'<a href="{L(p)}">{_txt(n, lang)}</a>' for n, p in crumbs[:-1]]
+        items.append(f'<span aria-current="page">{_txt(crumbs[-1][0], lang)}</span>')
+        crumb_html = f'<nav class="crumbs" aria-label="{t(lang, "breadcrumb")}">' + t(lang, "crumb_sep").join(items) + "</nav>"
 
     header = (
         '<header class="site-header"><div class="wrap">'
-        f'<a class="logo" href="{L("")}" aria-label="Keep or Toss home">'
+        f'<a class="logo" href="{L("")}" aria-label="{t(lang, "home_aria")}">'
         '<svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="2" width="20" height="28" rx="4"/>'
         '<path d="M6 12h20M10 6v3M10 16v5"/><path class="tick" d="M14 21l3 3 6-7"/></svg>'
-        '<span>Keep <em>or</em> Toss</span></a>'
-        f'<a class="header-cta" href="{L("")}#check">Check a food</a>'
+        '<span lang="en" dir="ltr">Keep <em>or</em> Toss</span></a>'
+        f'<a class="header-cta" href="{L("")}#check">{t(lang, "check_a_food")}</a>'
+        f'{switcher(path, lang, absolute) if path != "404.html" else ""}'
         f'{_menu(ctx, L)}'
         "</div></header>"
     )
     used = {f.category for f in ctx.get("foods_by_slug", {}).values()}
-    cats = " · ".join(f'<a href="{L(url_for("category", c))}">{escape(n)}</a>'
-                      for c, n in config.CATEGORIES.items() if c in used)
+    cats = " · ".join(f'<a href="{L(url_for("category", c))}">{escape(category_name(lang, c))}</a>'
+                      for c in config.CATEGORIES if c in used)
     footer = (
         '<footer class="site-footer"><div class="wrap">'
         f'<p class="cats">{cats}</p>'
-        f'<p><a href="{L("about/")}">About</a> · <a href="{L("sources/")}">Sources</a> · '
-        f'<a href="{L("privacy/")}">Privacy</a> · <a href="{config.DECODER_URL}">Free Ingredient Decoder</a></p>'
-        f'<p class="small">{escape(config.DISCLAIMER)}</p>'
+        f'<p><a href="{L("about/")}">{t(lang, "about")}</a> · <a href="{L("sources/")}">{t(lang, "sources")}</a> · '
+        f'<a href="{L("privacy/")}">{t(lang, "privacy")}</a> · <a href="{config.DECODER_URL}">{t(lang, "decoder")}</a></p>'
+        f'<p class="small">{t(lang, "disclaimer")}</p>'
         "</div></footer>"
     )
     # close the menu on Escape or a click outside it (the menu itself works without this)
@@ -233,7 +284,7 @@ def shell(path: str, title: str, description: str, body: str, ctx: dict, *,
     elif side is None:
         page = f'<div class="wrap">{crumb_html}\n<main>\n{body}\n</main></div>'
     else:
-        body, aside = _side(body, side, L)
+        body, aside = _side(body, side, L, lang)
         page = (f'<div class="wrap with-side">{crumb_html}\n<div class="layout"><main>\n{body}\n</main>\n'
                 f"{aside}</div></div>")
     return "\n".join(head) + f"\n{body_open}\n{header}\n{page}\n{footer}\n</body>\n</html>\n"
@@ -242,14 +293,14 @@ def shell(path: str, title: str, description: str, body: str, ctx: dict, *,
 _H2 = re.compile(r"<h2>(.*?)</h2>", re.S)
 
 
-def _side(body: str, side: dict, L) -> tuple[str, str]:
+def _side(body: str, side: dict, L, lang: str = "en") -> tuple[str, str]:
     """Side column for wide screens: page card, checker, more links, and a pinned contents list.
     Headings get ids so the contents list can link to them. Hidden on narrow screens by site.css."""
     toc, seen = [], set()
 
     def add_id(m):
         text = re.sub(r"<[^>]+>", "", m.group(1)).strip()
-        sid = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:48] or "section"
+        sid = re.sub(r"[\W_]+", "-", text.lower()).strip("-")[:48] or "section"
         while sid in seen:
             sid += "-2"
         seen.add(sid)
@@ -258,49 +309,62 @@ def _side(body: str, side: dict, L) -> tuple[str, str]:
 
     body = _H2.sub(add_id, body)
     boxes = [side.get("card", "")]
-    boxes.append('<div class="side-box side-check"><p class="side-h">Check a food</p>'
-                 "<p>Pick a food and where it is stored. You get a keep-or-toss answer in seconds.</p>"
-                 f'<a class="button" href="{L("")}#check">Open the checker</a></div>')
+    boxes.append(f'<div class="side-box side-check"><p class="side-h">{t(lang, "check_a_food")}</p>'
+                 f"<p>{t(lang, 'side_check_text')}</p>"
+                 f'<a class="button" href="{L("")}#check">{t(lang, "open_checker")}</a></div>')
     more = side.get("more")
     if more and more[1]:
-        items = "".join(f'<li><a href="{L(p)}">{escape(n)}</a></li>' for p, n in more[1])
-        boxes.append(f'<nav class="side-box side-more" aria-label="{escape(more[0])}">'
-                     f'<p class="side-h">{escape(more[0])}</p><ul>{items}</ul></nav>')
+        items = "".join(f'<li><a href="{L(p)}">{_txt(n, lang)}</a></li>' for p, n in more[1])
+        boxes.append(f'<nav class="side-box side-more" aria-label="{_txt(more[0], lang)}">'
+                     f'<p class="side-h">{_txt(more[0], lang)}</p><ul>{items}</ul></nav>')
     stick = []
     if len(toc) >= 2:
-        stick.append('<nav class="side-box side-toc" aria-label="On this page"><p class="side-h">On this page</p><ol>'
-                     + "".join(f'<li><a href="#{i}">{escape(t)}</a></li>' for i, t in toc) + "</ol></nav>")
+        stick.append(f'<nav class="side-box side-toc" aria-label="{t(lang, "on_this_page")}"><p class="side-h">{t(lang, "on_this_page")}</p><ol>'
+                     + "".join(f'<li><a href="#{i}">{t_}</a></li>' for i, t_ in toc) + "</ol></nav>")
     stick.append(f'<a class="side-box side-bridge" href="{config.DECODER_URL}"><span aria-hidden="true">🔍</span>'
-                 "<span><b>Free Ingredient Decoder</b><small>Scan a barcode or paste a label to see what is inside.</small></span></a>")
-    aside = ('<aside class="side" aria-label="More on Keep or Toss"><div class="side-in">' + "".join(boxes)
+                 f"<span><b>{t(lang, 'decoder')}</b><small>{_decoder_blurb(lang)}</small></span></a>")
+    aside = (f'<aside class="side" aria-label="{t(lang, "more_on_kot")}"><div class="side-in">' + "".join(boxes)
              + '<div class="side-stick">' + "".join(stick) + "</div></div></aside>")
     return body, aside
 
 
-def _sources_html(sources) -> str:
-    items = "".join(f'<li><a href="{escape(s.url)}" rel="noopener">{escape(s.publisher)}: {escape(s.title)}</a></li>'
+def _decoder_blurb(lang: str) -> str:
+    blurb = t(lang, "decoder_blurb")
+    return blurb if lang == "en" else f"{blurb} {t(lang, 'decoder_note')}"
+
+
+def _sources_html(sources, lang: str = "en") -> str:
+    items = "".join(f'<li><a href="{escape(s.url)}" rel="noopener" lang="en" dir="ltr">{escape(s.publisher)}: {escape(s.title)}</a></li>'
+                    if lang != "en" else
+                    f'<li><a href="{escape(s.url)}" rel="noopener">{escape(s.publisher)}: {escape(s.title)}</a></li>'
                     for s in sources)
-    return f'<section class="sources"><h2>Sources</h2><ul>{items}</ul></section>'
+    note = f'<p class="small">{t(lang, "sources_in_english")}</p>' if lang != "en" else ""
+    return f'<section class="sources"><h2>{t(lang, "sources")}</h2>{note}<ul>{items}</ul></section>'
 
 
-def _disclaimer() -> str:
-    return f'<p class="disclaimer">{escape(config.DISCLAIMER)}</p>'
+def _disclaimer(lang: str = "en") -> str:
+    return f'<p class="disclaimer">{t(lang, "disclaimer")}</p>'
 
 
-def _related_html(path: str, links: list[tuple[str, str]]) -> str:
+def _related_html(path: str, links: list[tuple[str, str]], lang: str = "en") -> str:
     if not links:
         return ""
-    items = "".join(f'<li><a href="{rel(path, p)}">{escape(n)}</a></li>' for p, n in links)
-    return f'<section class="related"><h2>Related</h2><ul>{items}</ul></section>'
+    items = "".join(f'<li><a href="{rel(path, p)}">{_txt(n, lang)}</a></li>' for p, n in links)
+    return f'<section class="related"><h2>{t(lang, "related")}</h2><ul>{items}</ul></section>'
 
 
-def _list(items: list[str]) -> str:
-    return "<ul>" + "".join(f"<li>{expand(i)}</li>" for i in items) + "</ul>"
+def _list(items: list[str], lang: str = "en") -> str:
+    return "<ul>" + "".join(f"<li>{expand(i, lang)}</li>" for i in items) + "</ul>"
+
+
+def _decoder_link(lang: str) -> str:
+    return f'<a href="{config.DECODER_URL}">{t(lang, "decoder_link")}</a>'
 
 
 # ---------- pages ----------
 
 def render_food(food: Food, ctx: dict) -> str:
+    lang = _lang(ctx)
     path = url_for("food", food.slug)
     rows = []
     for place in config.PLACES:
@@ -308,252 +372,254 @@ def render_food(food: Food, ctx: dict) -> str:
             continue
         s = food.storage[place]
         cls = "place" + (" not-rec" if s is None else "")
-        tag = '<span class="tag">best quality</span>' if place == "freezer" and s is not None else ""
-        note = f'<span class="note">{expand(s.note)}</span>' if s is not None and s.note else ""
+        tag = f'<span class="tag">{t(lang, "best_quality")}</span>' if place == "freezer" and s is not None else ""
+        note = f'<span class="note">{expand(s.note, lang)}</span>' if s is not None and s.note else ""
         rows.append(f'<li class="{cls}" data-place="{place}">{ICONS[place]}'
-                    f'<span class="place-name">{PLACE_LABEL[place]}</span>'
-                    f'<span class="time">{span_text(s)}</span>{tag}{note}</li>')
-    answer = f'<section class="answer" aria-label="How long it lasts"><ul class="times">{"".join(rows)}</ul></section>'
+                    f'<span class="place-name">{place_name(lang, place)}</span>'
+                    f'<span class="time">{span_text(s, lang)}</span>{tag}{note}</li>')
+    answer = (f'<section class="answer" aria-label="{t(lang, "how_long_aria")}"><ul class="times">{"".join(rows)}</ul></section>')
 
     links = [_path_of(r, ctx) for r in food.related]
     links += [(url_for("leftout", lo.slug), lo.question)
               for lo in ctx["leftout_by_slug"].values() if lo.food == food.slug]
 
-    q_bad, q_store, q_mistake, q_freeze = ("How can you tell it has gone bad?", "How should you store it?",
-                                           "What mistake do most people make?", "Can you freeze it?")
+    q_bad, q_store, q_mistake, q_freeze = (t(lang, "q_bad"), t(lang, "q_store"), t(lang, "q_mistake"), t(lang, "q_freeze"))
+    food_word = escape(food.name.lower()) if lang == "en" else escape(food.name)
     body = "\n".join([
-        f"<h1>{escape(food.question)}</h1>",
+        f"<h1>{_txt(food.question, lang)}</h1>",
         answer,
-        f'<p class="why">{expand(food.why)}</p>',
+        f'<p class="why">{expand(food.why, lang)}</p>',
         _page_art(food.slug, ctx),
-        f'<p class="cta"><a class="button" href="{rel(path, "")}?food={food.slug}#check">Check my {escape(food.name.lower())} →</a></p>',
-        f"<section><h2>{q_bad}</h2>{_list(food.spoiled_signs)}</section>",
-        f"<section><h2>{q_store}</h2>{_list(food.how_to_store)}</section>",
-        f"<section><h2>{q_mistake}</h2><p>{expand(food.common_mistake)}</p></section>",
-        f"<section><h2>{q_freeze}</h2><p>{expand(food.freezing)}</p></section>",
-        _related_html(path, links),
-        f'<aside class="bridge">Reading labels? Try the free <a href="{config.DECODER_URL}">Ingredient Decoder</a>.</aside>',
-        _sources_html(food.sources),
-        _disclaimer(),
+        f'<p class="cta"><a class="button" href="{rel(path, "")}?food={food.slug}#check">{t(lang, "check_my", food=food_word)}</a></p>',
+        f"<section><h2>{q_bad}</h2>{_list(food.spoiled_signs, lang)}</section>",
+        f"<section><h2>{q_store}</h2>{_list(food.how_to_store, lang)}</section>",
+        f"<section><h2>{q_mistake}</h2><p>{expand(food.common_mistake, lang)}</p></section>",
+        f"<section><h2>{q_freeze}</h2><p>{expand(food.freezing, lang)}</p></section>",
+        _related_html(path, links, lang),
+        f'<aside class="bridge">{t(lang, "bridge_food", link=_decoder_link(lang))}</aside>',
+        _sources_html(food.sources, lang),
+        _disclaimer(lang),
     ])
     faq = {
         "@context": "https://schema.org", "@type": "FAQPage",
         "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
-            for q, a in [(food.question, "; ".join(f"{PLACE_LABEL[p]}: {span_text(s)}" for p, s in food.storage.items())),
+            for q, a in [(food.question, "; ".join(f"{place_name(lang, p)}: {span_text(s, lang)}" for p, s in food.storage.items())),
                          (q_bad, " ".join(food.spoiled_signs)), (q_store, " ".join(food.how_to_store)),
                          (q_mistake, food.common_mistake), (q_freeze, food.freezing)]
         ],
     }
-    faq_text = json.loads(_TEMP.sub(lambda m: fmt_temp(int(m.group(1))), json.dumps(faq, ensure_ascii=False)))
-    crumbs = [("Home", ""), (config.CATEGORIES[food.category], url_for("category", food.category)), (food.name, path)]
-    glance = "".join(f'<li><span>{PLACE_LABEL[p]}</span><b>{"not recommended" if st is None else span_text(st)}</b></li>'
+    faq_json = _TEMP.sub(lambda m: fmt_temp(int(m.group(1)), lang), json.dumps(faq, ensure_ascii=False))
+    faq_text = json.loads(fr_typo(faq_json) if lang == "fr" else faq_json)
+    crumbs = [(t(lang, "home"), ""), (category_name(lang, food.category), url_for("category", food.category)), (food.name, path)]
+    glance = "".join(f'<li><span>{place_name(lang, p)}</span><b>{t(lang, "not_rec_lower") if st is None else span_text(st, lang)}</b></li>'
                      for p in config.PLACES if p in food.storage for st in [food.storage[p]])
-    card = (f'<div class="side-box side-glance"><p class="side-h">At a glance</p><p class="side-food">{escape(food.name)}</p>'
+    card = (f'<div class="side-box side-glance"><p class="side-h">{t(lang, "at_a_glance")}</p><p class="side-food">{_txt(food.name, lang)}</p>'
             f"<ul>{glance}</ul></div>")
     same = sorted((f for f in ctx["foods_by_slug"].values() if f.category == food.category and f.slug != food.slug),
                   key=lambda f: f.name)[:6]
-    more = (f"More {config.CATEGORIES[food.category].lower()}", [(url_for("food", f.slug), f.name) for f in same])
+    cat = category_name(lang, food.category)
+    more = (t(lang, "more_in_cat", cat=cat.lower() if lang == "en" else cat), [(url_for("food", f.slug), f.name) for f in same])
     return shell(path, food.question, food.description, body, ctx, crumbs=crumbs, jsonld=[faq_text],
                  image_slug=food.slug, side={"card": card, "more": more})
 
 
 def render_leftout(lo: LeftOut, ctx: dict) -> str:
+    lang = _lang(ctx)
     path = url_for("leftout", lo.slug)
-    cls, word = VERDICT[lo.verdict]
+    cls, word = VERDICT[lo.verdict], t(lang, f"verdict_{lo.verdict}")
     food = ctx["foods_by_slug"][lo.food]
+    food_word = escape(food.name.lower()) if lang == "en" else escape(food.name)
     body = "\n".join([
-        f"<h1>{escape(lo.question)}</h1>",
-        f'<section class="answer verdict verdict-{cls}" aria-label="Verdict"><p class="verdict-word">{word}</p>'
-        f'<p class="verdict-line">{expand(lo.verdict_line)}</p></section>',
+        f"<h1>{_txt(lo.question, lang)}</h1>",
+        f'<section class="answer verdict verdict-{cls}" aria-label="{t(lang, "verdict")}"><p class="verdict-word">{word}</p>'
+        f'<p class="verdict-line">{expand(lo.verdict_line, lang)}</p></section>',
         _page_art(lo.slug, ctx),
-        f"<section><h2>Why is it risky?</h2><p>{expand(lo.risk)}</p></section>",
-        f"<section><h2>What should you do next time?</h2>{_list(lo.next_time)}</section>",
-        f'<p class="cta"><a class="button" href="{rel(path, url_for("food", food.slug))}">How long does {escape(food.name.lower())} last? →</a></p>',
-        _related_html(path, [_path_of(r, ctx) for r in lo.related]),
-        _sources_html(lo.sources),
-        _disclaimer(),
+        f"<section><h2>{t(lang, 'q_risky')}</h2><p>{expand(lo.risk, lang)}</p></section>",
+        f"<section><h2>{t(lang, 'q_next_time')}</h2>{_list(lo.next_time, lang)}</section>",
+        f'<p class="cta"><a class="button" href="{rel(path, url_for("food", food.slug))}">{t(lang, "how_long_food", food=food_word)}</a></p>',
+        _related_html(path, [_path_of(r, ctx) for r in lo.related], lang),
+        _sources_html(lo.sources, lang),
+        _disclaimer(lang),
     ])
-    crumbs = [("Home", ""), (config.CATEGORIES[food.category], url_for("category", food.category)), (lo.question, path)]
-    card = (f'<div class="side-box side-verdict verdict-{cls}"><p class="side-h">Verdict</p>'
-            f'<p class="side-word">{word}</p><p>{escape(food.name)}</p></div>')
-    more = ("Related", [_path_of(r, ctx) for r in lo.related][:6])
+    crumbs = [(t(lang, "home"), ""), (category_name(lang, food.category), url_for("category", food.category)), (lo.question, path)]
+    card = (f'<div class="side-box side-verdict verdict-{cls}"><p class="side-h">{t(lang, "verdict")}</p>'
+            f'<p class="side-word">{word}</p><p>{_txt(food.name, lang)}</p></div>')
+    more = (t(lang, "related"), [_path_of(r, ctx) for r in lo.related][:6])
     return shell(path, lo.question, lo.description, body, ctx, crumbs=crumbs, image_slug=lo.slug,
                  side={"card": card, "more": more})
 
 
 def render_guide(g: Guide, ctx: dict) -> str:
+    lang = _lang(ctx)
     path = url_for("guide", g.slug)
     secs = []
     for s in g.sections:
-        paras = "".join(f"<p>{expand(p)}</p>" for p in s.paragraphs)
-        bullets = _list(s.bullets) if s.bullets else ""
-        secs.append(f"<section><h2>{escape(s.heading)}</h2>{paras}{bullets}</section>")
+        paras = "".join(f"<p>{expand(p, lang)}</p>" for p in s.paragraphs)
+        bullets = _list(s.bullets, lang) if s.bullets else ""
+        secs.append(f"<section><h2>{_txt(s.heading, lang)}</h2>{paras}{bullets}</section>")
     deco = ctx.get("art", {}).get(g.slug) if g.slug in config.THEMES else None
     body = "\n".join([
         *([f'<div class="page-deco" aria-hidden="true">{deco}</div>'] if deco else []),
-        f"<h1>{escape(g.title)}</h1>",
-        f'<section class="answer short-answer" aria-label="Short answer"><p>{expand(g.answer)}</p></section>',
+        f"<h1>{_txt(g.title, lang)}</h1>",
+        f'<section class="answer short-answer" aria-label="{t(lang, "short_answer")}"><p>{expand(g.answer, lang)}</p></section>',
         *secs,
-        (f'<aside class="bridge">Want to read the rest of the label? Try the free '
-         f'<a href="{config.DECODER_URL}">Ingredient Decoder</a>.</aside>' if g.kind == "bridge" else ""),
-        _related_html(path, [_path_of(r, ctx) for r in g.related]),
-        _sources_html(g.sources),
-        _disclaimer(),
+        (f'<aside class="bridge">{t(lang, "bridge_guide", link=_decoder_link(lang))}</aside>' if g.kind == "bridge" else ""),
+        _related_html(path, [_path_of(r, ctx) for r in g.related], lang),
+        _sources_html(g.sources, lang),
+        _disclaimer(lang),
     ])
-    more = ("Related", [_path_of(r, ctx) for r in g.related][:6])
-    return shell(path, g.title, g.description, body, ctx, crumbs=[("Home", ""), (g.title, path)], image_slug=g.slug,
+    more = (t(lang, "related"), [_path_of(r, ctx) for r in g.related][:6])
+    return shell(path, g.title, g.description, body, ctx, crumbs=[(t(lang, "home"), ""), (g.title, path)], image_slug=g.slug,
                  theme=config.THEMES.get(g.slug), side={"more": more})
 
 
 def render_hub(category: str, foods: list[Food], ctx: dict) -> str:
+    lang = _lang(ctx)
     path = url_for("category", category)
-    name = config.CATEGORIES[category]
+    name = category_name(lang, category)
     items = []
     for f in sorted(foods, key=lambda f: f.name):
         fridge = f.storage.get("fridge")
-        hint = f' <span class="hint">fridge: {span_text(fridge)}</span>' if "fridge" in f.storage else ""
-        items.append(f'<li><a href="{rel(path, url_for("food", f.slug))}">{escape(f.name)}</a>{hint}</li>')
+        hint = f' <span class="hint">{t(lang, "hint_fridge", span=span_text(fridge, lang))}</span>' if "fridge" in f.storage else ""
+        items.append(f'<li><a href="{rel(path, url_for("food", f.slug))}">{_txt(f.name, lang)}</a>{hint}</li>')
     slugs = {f.slug for f in foods}
     los = [lo for lo in ctx["leftout_by_slug"].values() if lo.food in slugs]
     lo_html = ""
     if los:
-        lo_html = "<section><h2>Left out too long?</h2><ul>" + "".join(
-            f'<li><a href="{rel(path, url_for("leftout", lo.slug))}">{escape(lo.question)}</a></li>' for lo in los
+        lo_html = f"<section><h2>{t(lang, 'left_out_q')}</h2><ul>" + "".join(
+            f'<li><a href="{rel(path, url_for("leftout", lo.slug))}">{_txt(lo.question, lang)}</a></li>' for lo in los
         ) + "</ul></section>"
-    body = (f"<h1>{escape(name)}: how long does it last?</h1>"
+    title = t(lang, "hub_title", name=name)
+    body = (f"<h1>{escape(title)}</h1>"
             f'<ul class="food-list">{"".join(items)}</ul>{lo_html}')
-    desc = f"How long {name.lower()} last in the fridge, freezer and pantry, with clear keep-or-toss answers."
-    others = [(url_for("category", c), n) for c, n in config.CATEGORIES.items()
+    desc = t(lang, "hub_desc", name=name.lower() if lang == "en" else name)
+    others = [(url_for("category", c), category_name(lang, c)) for c in config.CATEGORIES
               if c != category and any(f.category == c for f in ctx["foods_by_slug"].values())]
-    return shell(path, f"{name}: how long does it last?", desc, body, ctx,
-                 crumbs=[("Home", ""), (name, path)], image_slug=f"category-{category}",
-                 side={"more": ("Other categories", others)})
+    return shell(path, title, desc, body, ctx,
+                 crumbs=[(t(lang, "home"), ""), (name, path)], image_slug=f"category-{category}",
+                 side={"more": (t(lang, "other_categories"), others)})
 
 
-def _hint(storage) -> str:
+def _hint(storage, lang: str = "en") -> str:
     """Short time hint for search results: the first place with a time."""
     for place in ("fridge", "pantry", "freezer", "counter"):
         span = storage.get(place)
         if span is not None:
-            return f"{place}: {span_text(span)}"
+            word = place if lang == "en" else place_name(lang, place).lower() if lang == "fr" else place_name(lang, place)
+            return f"{word}: {span_text(span, lang)}" if lang != "fr" else fr_typo(f"{word} : {span_text(span, lang)}")
     return ""
 
 
 def _search_items(ctx: dict) -> list[str]:
     """Every searchable thing on the site, as <li> rows: name, type badge, link. Pages rank above quick answers."""
+    lang = _lang(ctx)
     rows = []  # (sort name, html)
 
     def row(name, key, kind, rank, href, extra="", food=""):
         data_food = f' data-food="{food}"' if food else ""
         rows.append((name.lower(), f'<li data-name="{escape(key.lower())}" data-type="{kind}" data-rank="{rank}">'
-                                   f'<a class="r-name" href="{href}"{data_food}>{escape(name)}</a> '
+                                   f'<a class="r-name" href="{href}"{data_food}>{_txt(name, lang)}</a> '
                                    f'<span class="badge">{kind}</span>{extra}</li>'))
 
     for f in ctx["foods_by_slug"].values():
-        row(f.name, f"{f.name} {f.question} {config.CATEGORIES[f.category]}", "Food guide", 0, url_for("food", f.slug),
-            f' <span class="hint">{escape(_hint(f.storage))}</span>')
+        row(f.name, f"{f.name} {f.question} {category_name(lang, f.category)}", t(lang, "badge_food"), 0, url_for("food", f.slug),
+            f' <span class="hint">{escape(_hint(f.storage, lang))}</span>')
     for q in ctx.get("quick_by_slug", {}).values():
-        row(q.name, f"{q.name} {config.CATEGORIES[q.category]}", "Quick answer", 1, f"?food={q.slug}#check",
-            f' <span class="hint">{escape(_hint(q.storage))}</span>', food=q.slug)
+        row(q.name, f"{q.name} {category_name(lang, q.category)}", t(lang, "badge_quick"), 1, f"?food={q.slug}#check",
+            f' <span class="hint">{escape(_hint(q.storage, lang))}</span>', food=q.slug)
     for lo in ctx["leftout_by_slug"].values():
         food = ctx["foods_by_slug"][lo.food].name
-        row(lo.question, f"{lo.question} {food} left out overnight counter room temperature", "Left out", 0,
+        row(lo.question, f"{lo.question} {food} {t(lang, 'key_leftout')}", t(lang, "badge_leftout"), 0,
             url_for("leftout", lo.slug))
     for g in ctx["guides_by_slug"].values():
         headings = " ".join(sec.heading for sec in g.sections)
-        row(g.title, f"{g.title} {g.description} {headings}", "Seasonal" if g.kind == "seasonal" else "Guide", 0,
-            url_for("guide", g.slug))
-    for c, name in config.CATEGORIES.items():
+        row(g.title, f"{g.title} {g.description} {headings}",
+            t(lang, "badge_seasonal") if g.kind == "seasonal" else t(lang, "badge_guide"), 0, url_for("guide", g.slug))
+    for c in config.CATEGORIES:
         if any(f.category == c for f in ctx["foods_by_slug"].values()):
-            row(f"{name}: all guides", f"{name} category", "Category", 0, url_for("category", c))
-    for kind, name, key in [("about", "About Keep or Toss", "about who why"), ("sources", "Sources", "sources usda fda cdc"),
-                            ("privacy", "Privacy", "privacy cookies data")]:
-        row(name, key, "Info", 0, url_for(kind))
+            name = category_name(lang, c)
+            row(t(lang, "all_guides", name=name), f"{name} {t(lang, 'key_category')}", t(lang, "badge_category"), 0,
+                url_for("category", c))
+    for kind, name, key in [("about", t(lang, "about_kot"), t(lang, "key_about")),
+                            ("sources", t(lang, "sources"), t(lang, "key_sources")),
+                            ("privacy", t(lang, "privacy"), t(lang, "key_privacy"))]:
+        row(name, key, t(lang, "badge_info"), 0, url_for(kind))
     return [html for _, html in sorted(rows)]
 
 
 def render_home(ctx: dict) -> str:
+    lang = _lang(ctx)
     foods = sorted(ctx["foods_by_slug"].values(), key=lambda f: f.name)
     quick = ctx.get("quick_by_slug", {})
     n_foods = len(foods) + len(quick)
     used = [c for c in config.CATEGORIES if any(f.category == c for f in foods)]
-    cats = "".join(f'<li><a href="{url_for("category", c)}">{escape(config.CATEGORIES[c])}</a></li>' for c in used)
+    cats = "".join(f'<li><a href="{url_for("category", c)}">{escape(category_name(lang, c))}</a></li>' for c in used)
     items = _search_items(ctx)
     names = {**{f.slug: f.name for f in foods}, **{q.slug: q.name for q in quick.values()}}
-    chips = "".join(f'<li><a class="chip" href="?food={slug}#check" data-food="{slug}">{escape(names[slug])}</a></li>'
+    chips = "".join(f'<li><a class="chip" href="?food={slug}#check" data-food="{slug}">{_txt(names[slug], lang)}</a></li>'
                     for slug in config.POPULAR if slug in names)
-    guides = "".join(f'<li><a href="{url_for("guide", g.slug)}">{escape(g.title)}</a></li>'
+    guides = "".join(f'<li><a href="{url_for("guide", g.slug)}">{_txt(g.title, lang)}</a></li>'
                      for g in ctx["guides_by_slug"].values())
-    los = "".join(f'<li><a href="{url_for("leftout", lo.slug)}">{escape(lo.question)}</a></li>'
+    los = "".join(f'<li><a href="{url_for("leftout", lo.slug)}">{_txt(lo.question, lang)}</a></li>'
                   for lo in ctx["leftout_by_slug"].values())
+    static = rel(site_path(lang, ""), "static/checker.js") if lang != "en" else "static/checker.js"
     body = "\n".join([
-        "<h1>Is it still OK to eat?</h1>",
+        f"<h1>{t(lang, 'home_h1')}</h1>",
         # two columns on wide screens (search list | checker and browse boxes); one column, same order, on phones
         '<div class="home-grid"><div class="home-main">',
         '<section class="finder" role="search">'
-        f'<label class="search-label" for="food-search">Search {n_foods} foods, guides and answers</label>'
-        '<input id="food-search" type="search" placeholder="Try: rice, overnight, best before" autocomplete="off">'
-        f'<p class="chips-label">Popular:</p><ul class="chips">{chips}</ul>'
+        f'<label class="search-label" for="food-search">{t(lang, "search_label", n=n_foods)}</label>'
+        f'<input id="food-search" type="search" placeholder="{t(lang, "search_placeholder")}" autocomplete="off">'
+        f'<p class="chips-label">{t(lang, "popular")}</p><ul class="chips">{chips}</ul>'
         '<p class="search-count" id="search-count" aria-live="polite"></p>'
         f'<ul class="food-list results" id="all-foods">{"".join(items)}</ul></section>',
         '</div><div class="home-aside">',
-        '<section class="answer checker" id="check" aria-label="Is it still OK? checker">'
-        '<p class="lead">Pick a food, where you keep it, and when you opened or cooked it. '
-        'Get a clear answer: keep it, use it today, or toss it.</p>'
+        f'<section class="answer checker" id="check" aria-label="{t(lang, "checker_aria")}">'
+        f'<p class="lead">{t(lang, "checker_lead")}</p>'
         '<div class="checker-app" data-checker></div>'
-        '<noscript><p>The checker needs JavaScript. The list above has the same times in plain text.</p></noscript>'
+        f'<noscript><p>{t(lang, "noscript")}</p></noscript>'
         "</section>",
-        f'<section><h2>Full guides by type</h2><ul class="cat-grid">{cats}</ul></section>',
-        (f"<section><h2>Left out too long?</h2><ul>{los}</ul></section>" if los else ""),
-        (f"<section><h2>Guides</h2><ul>{guides}</ul></section>" if guides else ""),
+        f'<section><h2>{t(lang, "full_guides")}</h2><ul class="cat-grid">{cats}</ul></section>',
+        (f"<section><h2>{t(lang, 'left_out_q')}</h2><ul>{los}</ul></section>" if los else ""),
+        (f"<section><h2>{t(lang, 'guides')}</h2><ul>{guides}</ul></section>" if guides else ""),
         f'<a class="home-bridge" href="{config.DECODER_URL}"><span aria-hidden="true">🔍</span>'
-        "<span><b>Free Ingredient Decoder</b><small>Scan a barcode or paste a label to see what is inside.</small></span></a>",
+        f"<span><b>{t(lang, 'decoder')}</b><small>{_decoder_blurb(lang)}</small></span></a>",
         "</div></div>",
-        _disclaimer(),
-        '<script type="module" src="static/checker.js"></script>',
+        _disclaimer(lang),
+        f'<script type="module" src="{static}"></script>',
     ])
-    desc = (f"Is your food still safe to eat? Keep-or-toss answers for {n_foods} foods in the fridge, "
-            "freezer and pantry, from official food safety sources.")
-    site = {"@context": "https://schema.org", "@type": "WebSite", "name": config.SITE_NAME, "url": config.BASE_URL}
-    return shell("", "How long does food last?", desc, body, ctx, jsonld=[site], image_slug="default", side="home")
+    desc = t(lang, "home_desc", n=n_foods)
+    site = {"@context": "https://schema.org", "@type": "WebSite", "name": config.SITE_NAME,
+            "url": config.BASE_URL + site_path(lang, ""), **({"inLanguage": lang} if lang != "en" else {})}
+    return shell("", t(lang, "home_title"), desc, body, ctx, jsonld=[site], image_slug="default", side="home")
 
 
 def render_static(kind: str, ctx: dict) -> str:
+    lang = _lang(ctx)
     path = url_for(kind)
     if kind == "about":
-        title, desc = "About Keep or Toss", "Who runs Keep or Toss, why it exists, and where the storage times come from."
-        body = ("<h1>About Keep or Toss</h1>"
-                "<p>Keep or Toss answers one question fast: is this food still OK to eat? "
-                "Every page puts the answer first, in plain words.</p>"
-                "<h2>Where do the times come from?</h2>"
-                "<p>Every time on this site comes from official food safety sources, mainly the USDA FoodKeeper, "
-                "FoodSafety.gov, USDA FSIS and the FDA. Each page lists its sources. When sources disagree, we use the shorter, safer time.</p>"
-                "<h2>Who makes it?</h2>"
-                f"<p>Keep or Toss is a small independent project from the makers of the free "
-                f'<a href="{config.DECODER_URL}">Ingredient Decoder</a>. It is not run by any government agency or food brand.</p>'
-                f"<p>{escape(config.DISCLAIMER)}</p>")
+        title, desc = t(lang, "about_kot"), t(lang, "about_desc")
+        body = t(lang, "about_html", decoder=config.DECODER_URL) + f"<p>{t(lang, 'disclaimer')}</p>"
     elif kind == "sources":
-        title, desc = "Sources", "Every official food safety source used on Keep or Toss, in one list."
-        items = "".join(f'<li><a href="{escape(s.url)}" rel="noopener">{escape(s.publisher)}: {escape(s.title)}</a></li>'
+        title, desc = t(lang, "sources"), t(lang, "sources_desc")
+        attrs = ' lang="en" dir="ltr"' if lang != "en" else ""
+        items = "".join(f'<li><a href="{escape(s.url)}" rel="noopener"{attrs}>{escape(s.publisher)}: {escape(s.title)}</a></li>'
                         for s in ctx["all_sources"])
-        body = ("<h1>Sources</h1><p>These are the official sources behind the storage times on this site.</p>"
-                f"<ul>{items}</ul>")
+        body = f"<h1>{t(lang, 'sources')}</h1><p>{t(lang, 'sources_intro')}</p><ul>{items}</ul>"
     else:
-        title, desc = "Privacy", "Keep or Toss uses no cookies and does not collect what you type into the checker."
-        body = ("<h1>Privacy</h1>"
-                "<p>Keep or Toss does not use cookies and does not ask for your name or email.</p>"
-                "<p>The checker runs only in your browser. What you pick is never sent anywhere.</p>"
-                "<p>We may count visits with Cloudflare Web Analytics, which does not use cookies "
-                "and does not track you across other sites.</p>")
-    more = [(url_for(k), n) for k, n in [("about", "About"), ("sources", "Sources"), ("privacy", "Privacy")] if k != kind]
+        title, desc = t(lang, "privacy"), t(lang, "privacy_desc")
+        body = t(lang, "privacy_html")
+    more = [(url_for(k), n) for k, n in [("about", t(lang, "about")), ("sources", t(lang, "sources")),
+                                          ("privacy", t(lang, "privacy"))] if k != kind]
     more += [(url_for("guide", g.slug), g.title) for g in list(ctx["guides_by_slug"].values())[:4]]
-    return shell(path, title, desc, body, ctx, crumbs=[("Home", ""), (title, path)],
-                 side={"more": ("More on Keep or Toss", more)})
+    return shell(path, title, desc, body, ctx, crumbs=[(t(lang, "home"), ""), (title, path)],
+                 side={"more": (t(lang, "more_on_kot"), more)})
 
 
 def render_404(ctx: dict) -> str:
-    body = ("<h1>Page not found</h1><p>That page does not exist. "
-            f'Try the <a href="{config.BASE_URL}#check">food checker</a> or the '
-            f'<a href="{config.BASE_URL}">home page</a>.</p>')
-    return shell("404.html", "Page not found", "This page does not exist on Keep or Toss. Use the food checker or browse every food from the home page.", body, ctx, absolute=True)
+    """One 404 page for the whole site (GitHub Pages serves only the root one), with links to every language."""
+    body = t("en", "not_found_html", check=config.BASE_URL + "#check", home=config.BASE_URL)
+    body += (f'<p lang="fr">{t("fr", "not_found")} : <a href="{config.BASE_URL}fr/">{t("fr", "home")}</a></p>'
+             f'<p lang="ar" dir="rtl">{t("ar", "not_found")}: <a href="{config.BASE_URL}ar/">{t("ar", "home")}</a></p>')
+    return shell("404.html", t("en", "not_found"), t("en", "not_found_desc"), body, ctx, absolute=True)

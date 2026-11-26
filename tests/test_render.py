@@ -86,7 +86,7 @@ class FoodPageTests(unittest.TestCase):
     def test_relative_links_only(self):
         for n in self.root.iter():
             if n.tag in ("a", "link", "script", "img"):
-                if n.tag == "link" and n.attrs.get("rel") == "canonical":
+                if n.tag == "link" and n.attrs.get("rel") in ("canonical", "alternate"):  # hreflang must be absolute
                     continue
                 url = n.attrs.get("href") or n.attrs.get("src") or ""
                 self.assertFalse(url.startswith("/"), url)

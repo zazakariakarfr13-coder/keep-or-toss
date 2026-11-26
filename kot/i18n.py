@@ -163,6 +163,7 @@ def fmt_temp(f: int, lang: str = "en") -> str:
 UI: dict[str, dict[str, str]] = {
     "en": {
         "language": "Language",
+        "breadcrumb": "Breadcrumb",
         "home": "Home",
         "home_aria": "Keep or Toss home",
         "menu": "Menu",
@@ -263,6 +264,7 @@ UI: dict[str, dict[str, str]] = {
     },
     "fr": {
         "language": "Langue",
+        "breadcrumb": "Fil d’Ariane",
         "home": "Accueil",
         "home_aria": "Accueil de Keep or Toss",
         "menu": "Menu",
@@ -365,6 +367,7 @@ UI: dict[str, dict[str, str]] = {
     },
     "ar": {
         "language": "اللغة",
+        "breadcrumb": "مسار التنقل",
         "home": "الرئيسية",
         "home_aria": "الصفحة الرئيسية لموقع Keep or Toss",
         "menu": "القائمة",
