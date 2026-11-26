@@ -116,3 +116,16 @@ class CheckerTextTests(unittest.TestCase):
             en = json.loads((out / "checker.json").read_text(encoding="utf-8"))
             self.assertEqual(next(d for d in ar if d["slug"] == "cooked-rice")["places"]["fridge"]["text"], "من 3 إلى 4 أيام")
             self.assertEqual(next(d for d in en if d["slug"] == "cooked-rice")["places"]["fridge"]["text"], "3–4 days")
+
+
+class FontTests(unittest.TestCase):
+    def test_fonts_copied(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "s"
+            build(out, [RICE], [], [], translations=mirror([RICE]))
+            for f in ["NotoNaskhArabic-400.woff2", "NotoNaskhArabic-700.woff2", "OFL.txt"]:
+                self.assertTrue((out / "static/fonts" / f).is_file(), f)
+            self.assertEqual((out / "static/fonts/NotoNaskhArabic-400.woff2").read_bytes()[:4], b"wOF2")
+            css = (out / "static/lang-ar.css").read_text(encoding="utf-8")
+            self.assertIn("NotoNaskhArabic-400.woff2", css)
+            self.assertIn("font-display: swap", css)
