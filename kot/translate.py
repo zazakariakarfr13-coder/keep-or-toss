@@ -24,7 +24,14 @@ _URL = re.compile(r"https?://\S+")
 _NUM = re.compile(r"\d+(?:[.,]\d+)?")
 
 
+# Written Arabic says 1 and 2 of a unit with the word itself ("ساعتين" = 2 hours, "يوم واحد" = 1 day).
+# Count those as the digits they stand for, so the number check still compares them with English.
+_AR_TWO = re.compile("(?:ساعت|يوم|أسبوع|شهر|سنت|مرت|دقيقت|درجت)(?:ين|ان)(?![ء-ي])")
+_AR_ONE = re.compile("[ء-ي]+ (?:واحد|واحدة)(?![ء-ي])")
+
+
 def number_tokens(text: str) -> Counter:
+    text = _AR_ONE.sub(" 1 ", _AR_TWO.sub(" 2 ", text))
     c: Counter = Counter()
     for m in _URL.findall(text):
         c["url:" + m.rstrip(".,)")] += 1

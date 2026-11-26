@@ -26,6 +26,15 @@ class TranslateTests(unittest.TestCase):
                          number_tokens("Jusqu’à 2 heures à {temp:40}, 1,5 % ou 1.5%"))
         self.assertNotEqual(number_tokens("2 hours"), number_tokens("3 heures"))
 
+    def test_arabic_dual_and_one_count_as_numbers(self):
+        self.assertEqual(number_tokens("within 2 hours"), number_tokens("خلال ساعتين"))
+        self.assertEqual(number_tokens("1 to 2 days"), number_tokens("من يوم واحد إلى يومين"))
+        self.assertEqual(number_tokens("for 1 week"), number_tokens("لمدة أسبوع واحد"))
+        self.assertEqual(number_tokens("2 years"), number_tokens("سنتان"))
+        self.assertEqual(number_tokens("more than 2 hours, use"), number_tokens("أكثر من ساعتين، استعمل"))
+        self.assertNotEqual(number_tokens("within 2 hours"), number_tokens("خلال ساعة"))
+        self.assertNotEqual(number_tokens("1 hour"), number_tokens("ساعتين"))
+
     def test_localize_replaces_text_keeps_numbers(self):
         out = localize([FOOD], {FOOD.slug: fr_food()}, "fr")[0]
         self.assertEqual(out.name, "Riz cuit")
