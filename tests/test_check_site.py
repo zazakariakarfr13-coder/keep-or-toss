@@ -81,5 +81,47 @@ class CheckSiteTests(unittest.TestCase):
         self.assertTrue(any("food/ghost/" in p and "sitemap" in p for p in check(self.site, [RICE])))
 
 
+class LanguageCheckTests(CheckSiteTests):
+    """The language rules: every page has its twins, hreflang points to real pages, right direction,
+    and a French or Arabic page only links to pages of its own language (the switcher excepted)."""
+
+    def test_missing_twin_fails(self):
+        import shutil
+        shutil.rmtree(self.site / "fr/food/cooked-rice")
+        probs = check(self.site, [RICE])
+        self.assertTrue(any("missing fr twin: food/cooked-rice/" in p for p in probs), probs)
+
+    def test_bad_hreflang_target_fails(self):
+        self.edit('hreflang="ar" href="https://zazakariakarfr13-coder.github.io/keep-or-toss/ar/food/cooked-rice/"',
+                  'hreflang="ar" href="https://zazakariakarfr13-coder.github.io/keep-or-toss/ar/food/nope/"')
+        probs = check(self.site, [RICE])
+        self.assertTrue(any("hreflang ar" in p and "nope" in p for p in probs), probs)
+
+    def test_wrong_dir_fails(self):
+        self.edit('<html lang="ar" dir="rtl">', '<html lang="ar">', self.site / "ar/food/cooked-rice/index.html")
+        probs = check(self.site, [RICE])
+        self.assertTrue(any("ar/food/cooked-rice/" in p and 'dir="rtl"' in p for p in probs), probs)
+
+    def test_wrong_lang_fails(self):
+        self.edit('<html lang="fr">', '<html lang="en">', self.site / "fr/food/cooked-rice/index.html")
+        probs = check(self.site, [RICE])
+        self.assertTrue(any("fr/food/cooked-rice/" in p and 'lang="fr"' in p for p in probs), probs)
+
+    def test_cross_language_link_fails(self):
+        self.edit("</main>", '<a href="../../../food/cooked-rice/">x</a></main>', self.site / "fr/food/cooked-rice/index.html")
+        probs = check(self.site, [RICE])
+        self.assertTrue(any("fr/food/cooked-rice/: links to another language" in p for p in probs), probs)
+
+    def test_english_page_linking_into_french_fails(self):
+        self.edit("</main>", '<a href="../../fr/food/cooked-rice/">x</a></main>')
+        probs = check(self.site, [RICE])
+        self.assertTrue(any("food/cooked-rice/: links to another language" in p for p in probs), probs)
+
+    def test_answer_first_on_translated_pages(self):
+        self.edit('<section class="answer"', '<section class="x"', self.site / "ar/food/cooked-rice/index.html")
+        probs = check(self.site, [RICE])
+        self.assertTrue(any("ar/food/cooked-rice/" in p and "answer box" in p for p in probs), probs)
+
+
 if __name__ == "__main__":
     unittest.main()

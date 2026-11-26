@@ -13,6 +13,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from kot import config  # noqa: E402
+from kot.i18n import LANGS, PREFIX, dir_of  # noqa: E402
 from kot.htmltree import first_after_h1, parse  # noqa: E402
 from kot.quality import find_duplicates, kind_of, prose_text, prose_words, reading_grade  # noqa: E402
 
@@ -31,6 +32,70 @@ def _resolve(site: Path, file: Path, url: str) -> Path | None:
     if parts.path.endswith("/") or target.is_dir():
         target = target / "index.html"
     return target
+
+
+def _lang_of(page: str) -> str:
+    first = page.split("/", 1)[0]
+    return first if first in LANGS and first != "en" else "en"
+
+
+def _base_path(page: str) -> str:
+    """The English path of a page in any language: "fr/food/eggs/" -> "food/eggs/"."""
+    return page[len(PREFIX[_lang_of(page)]):]
+
+
+def _in_switcher(node) -> bool:
+    while node is not None:
+        if node.tag == "nav" and "lang-switch" in node.classes:
+            return True
+        node = node.parent
+    return False
+
+
+def check_languages(site: Path, files, trees) -> list[str]:
+    """Every page exists in every language, says its language and direction, lists real hreflang
+    twins, and links only to pages of its own language (the switcher and shared files excepted)."""
+    problems: list[str] = []
+    pages = {_site_path(site, f): f for f in files if f.name != "404.html"}
+    for page, f in sorted(pages.items()):
+        tree = trees[f.resolve()]
+        lang, base = _lang_of(page), _base_path(page)
+        label = page or "(home)"
+        if lang == "en":
+            for other in LANGS[1:]:
+                if PREFIX[other] + base not in pages:
+                    problems.append(f"missing {other} twin: {base or '(home)'}")
+        html = next((n for n in tree.iter() if n.tag == "html"), None)
+        attrs = html.attrs if html is not None else {}
+        if attrs.get("lang") != lang:
+            problems.append(f'{label}: needs <html lang="{lang}">')
+        if dir_of(lang) == "rtl" and attrs.get("dir") != "rtl":
+            problems.append(f'{label}: needs dir="rtl"')
+        if dir_of(lang) == "ltr" and attrs.get("dir") not in (None, "ltr"):
+            problems.append(f"{label}: must not be right to left")
+        alts = {n.attrs.get("hreflang"): n.attrs.get("href", "") for n in tree.find_all("link")
+                if n.attrs.get("rel") == "alternate"}
+        for other in [*LANGS, "x-default"]:
+            href = alts.get(other)
+            want = config.BASE_URL + PREFIX.get(other, "") + base
+            if href is None:
+                problems.append(f"{label}: missing hreflang {other}")
+            elif not href.startswith(config.BASE_URL) or href[len(config.BASE_URL):] not in pages:
+                problems.append(f"{label}: hreflang {other} points to a missing page {href}")
+            elif href != want:
+                problems.append(f"{label}: hreflang {other} should be {want}")
+        for n in tree.find_all("a"):
+            url = n.attrs.get("href", "")
+            target = _resolve(site, f, urldefrag(url)[0]) if url and not url.startswith("#") else None
+            if target is None or not target.is_file() or target.suffix != ".html" or _in_switcher(n):
+                continue
+            try:
+                to = _site_path(site, target)
+            except ValueError:
+                continue
+            if to != "404.html" and _lang_of(to) != lang:
+                problems.append(f"{label}: links to another language: {url}")
+    return problems
 
 
 def check_pages(site: Path) -> list[str]:
@@ -89,11 +154,13 @@ def check_pages(site: Path) -> list[str]:
             if svg.attrs.get("aria-hidden") != "true" and not svg.find_all("title"):
                 problems.append(f"{label}: svg icon needs aria-hidden or a <title>")
 
-        # 4. answer first
-        if page.startswith(("food/", "left-out/")):
+        # 4. answer first (in every language)
+        if _base_path(page).startswith(("food/", "left-out/")):
             first = first_after_h1(tree)
             if first is None or "answer" not in first.classes:
                 problems.append(f"{label}: the answer box must come right after the h1")
+
+    problems += check_languages(site, files, trees)
 
     # 8. sitemap <-> pages
     sm = site / "sitemap.xml"
