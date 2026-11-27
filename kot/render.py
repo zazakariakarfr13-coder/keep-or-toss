@@ -86,8 +86,11 @@ def expand(text: str, lang: str = "en") -> str:
 
 
 def expand_plain(text: str, lang: str = "en") -> str:
-    """Expand {temp:N} markers without HTML escaping (for JSON data read as text)."""
-    out = _INCH.sub(lambda m: fmt_inch(m.group(1), lang), _TEMP.sub(lambda m: fmt_temp(int(m.group(1)), lang), text))
+    """Expand {temp:N} markers without HTML escaping (for JSON data read as text). In Arabic the value is
+    wrapped in Unicode left-to-right isolates (LRI ... PDI), the plain-text twin of <bdi>."""
+    iso = (lambda s: f"⁦{s}⁩") if lang == "ar" else (lambda s: s)
+    out = _INCH.sub(lambda m: iso(fmt_inch(m.group(1), lang)),
+                    _TEMP.sub(lambda m: iso(fmt_temp(int(m.group(1)), lang)), text))
     return fr_typo(out) if lang == "fr" else out
 
 

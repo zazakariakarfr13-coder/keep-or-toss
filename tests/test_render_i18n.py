@@ -129,3 +129,10 @@ class InchTests(unittest.TestCase):
         self.assertEqual(expand("cut off at least {inch:1} around", "en"), "cut off at least 1 inch around")
         self.assertEqual(expand("au moins {inch:1} autour", "fr"), "au moins 2,5 cm autour")
         self.assertEqual(expand("{inch:1} على الأقل", "ar"), "<bdi>2.5 سم</bdi> على الأقل")
+
+
+class PlainArabicTempTests(unittest.TestCase):
+    def test_plain_arabic_temp_is_isolated(self):
+        from kot.render import expand_plain
+        self.assertEqual(expand_plain("على {temp:40} أو أبرد", "ar"), "على ⁦4 °C (40 °F)⁩ أو أبرد")
+        self.assertEqual(expand_plain("Keep at {temp:40}.", "en"), "Keep at 40°F (4°C).")
