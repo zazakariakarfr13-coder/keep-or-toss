@@ -423,7 +423,8 @@ def render_food(food: Food, ctx: dict) -> str:
                          (q_mistake, food.common_mistake), (q_freeze, food.freezing)]
         ],
     }
-    faq_json = _TEMP.sub(lambda m: fmt_temp(int(m.group(1)), lang), json.dumps(faq, ensure_ascii=False))
+    faq_json = _INCH.sub(lambda m: fmt_inch(m.group(1), lang),
+                         _TEMP.sub(lambda m: fmt_temp(int(m.group(1)), lang), json.dumps(faq, ensure_ascii=False)))
     faq_text = json.loads(fr_typo(faq_json) if lang == "fr" else faq_json)
     crumbs = [(t(lang, "home"), ""), (category_name(lang, food.category), url_for("category", food.category)), (food.name, path)]
     glance = "".join(f'<li><span>{place_name(lang, p)}</span><b>{t(lang, "not_rec_lower") if st is None else span_text(st, lang)}</b></li>'

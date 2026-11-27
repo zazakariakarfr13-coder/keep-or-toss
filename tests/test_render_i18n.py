@@ -136,3 +136,12 @@ class PlainArabicTempTests(unittest.TestCase):
         from kot.render import expand_plain
         self.assertEqual(expand_plain("على {temp:40} أو أبرد", "ar"), "على ⁦4 °C (40 °F)⁩ أو أبرد")
         self.assertEqual(expand_plain("Keep at {temp:40}.", "en"), "Keep at 40°F (4°C).")
+
+
+class FaqMarkerTests(unittest.TestCase):
+    def test_faq_expands_inch_marker(self):
+        from tests.test_schema import make_food
+        f = make_food(common_mistake="Cut off at least {inch:1} around it.")
+        html = render_food(f, make_ctx([f], [], []))
+        self.assertNotIn("{inch", html)
+        self.assertIn("Cut off at least 1 inch around it.", html.split("</head>")[0])
