@@ -28,3 +28,13 @@
 - Demand (Google autocomplete): dates are strong (how long / do they go bad / how to store / freeze); "Ramadan meal prep", "Ramadan freezer meals" and "suhoor meal prep" are steady; "can you freeze samosas" and "lentil soup / harira in the fridge" are strong. "Iftar leftovers / iftar food safety" returned no suggestions.
 - New: Dates food guide (FoodKeeper: pantry 2 mo, fridge 12 mo, freezer 1-2 yr) and the "Ramadan meal prep" seasonal guide (FSIS leftovers 3-4 d / 2-h rule / hot holding at 140°F; FoodSafety.gov reheat to 165°F; soups 3-4 d / 2-3 mo; FoodKeeper main dishes 2-3 mo frozen). Harira and samosas are covered as sections, not separate pages, to avoid near-duplicates of the soup guide.
 - The search now indexes guide section headings, so "harira", "samosa" and "iftar" find the Ramadan guide.
+
+## 2026-11-27 — French and Arabic versions
+- Owner asked for French and Arabic versions with a visible language switcher (approved design: `docs/superpowers/specs/2026-11-26-multilingual-design.md`).
+- Every page now exists in EN, FR (`/fr/`) and AR (`/ar/`, right to left): 111 pages plus the 404. hreflang tags on every page, sitemap with alternates, switcher "EN · FR · عربي" in the header (own row on phones).
+- Translations hold words only; times, places and sources come from the English data. A number guard stops the build if any translated string changes a number, temperature marker, `%` or URL. Arabic 1 and 2 written as words (ساعتين، يوم واحد) count as numbers.
+- French and Arabic pages show °C first. Arabic uses Modern Standard Arabic, Western digits and self-hosted Noto Naskh Arabic (OFL), so no outside font requests. Temperatures inside Arabic text are isolated left to right.
+- The checker and the home search speak all three languages; search ignores French accents and Arabic letter forms and the article "ال".
+- Check script now also fails on a missing language twin, a wrong hreflang, wrong `lang`/`dir`, or a link from one language into another.
+- English pages are unchanged apart from the added tags and switcher (verified against a build from before the change). One English data change: "1 inch" became the `{inch:1}` marker so French and Arabic show 2.5 cm.
+- The Ingredient Decoder link still goes to the English decoder; French and Arabic pages say so.
