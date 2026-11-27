@@ -83,6 +83,11 @@ class FoodPageTests(unittest.TestCase):
         self.assertIn(config.DECODER_URL, hrefs)
         self.assertIn("../../?food=cooked-rice#check", hrefs)
 
+    def test_decoder_url_follows_the_language(self):
+        self.assertEqual(config.decoder_url("en"), config.DECODER_URL)
+        self.assertEqual(config.decoder_url("fr"), "https://zazakariakarfr13-coder.github.io/supermarket-decoder/fr/decoder/")
+        self.assertEqual(config.decoder_url("ar"), "https://zazakariakarfr13-coder.github.io/supermarket-decoder/ar/decoder/")
+
     def test_relative_links_only(self):
         for n in self.root.iter():
             if n.tag in ("a", "link", "script", "img"):

@@ -4,6 +4,11 @@ SITE_NAME = "Keep or Toss"
 BASE_URL = "https://zazakariakarfr13-coder.github.io/keep-or-toss/"
 DECODER_URL = "https://zazakariakarfr13-coder.github.io/supermarket-decoder/decoder/"
 
+
+def decoder_url(lang: str = "en") -> str:
+    """The Supermarket Decoder tool in the reader's language (it has /fr/ and /ar/ versions)."""
+    return DECODER_URL if lang == "en" else DECODER_URL.replace("/decoder/", f"/{lang}/decoder/")
+
 CATEGORIES = {
     "dairy": "Dairy",
     "eggs": "Eggs",

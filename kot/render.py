@@ -284,7 +284,7 @@ def shell(path: str, title: str, description: str, body: str, ctx: dict, *,
         '<footer class="site-footer"><div class="wrap">'
         f'<p class="cats">{cats}</p>'
         f'<p><a href="{L("about/")}">{t(lang, "about")}</a> · <a href="{L("sources/")}">{t(lang, "sources")}</a> · '
-        f'<a href="{L("privacy/")}">{t(lang, "privacy")}</a> · <a href="{config.DECODER_URL}">{t(lang, "decoder")}</a></p>'
+        f'<a href="{L("privacy/")}">{t(lang, "privacy")}</a> · <a href="{config.decoder_url(lang)}">{t(lang, "decoder")}</a></p>'
         f'<p class="small">{t(lang, "disclaimer")}</p>'
         "</div></footer>"
     )
@@ -335,7 +335,7 @@ def _side(body: str, side: dict, L, lang: str = "en") -> tuple[str, str]:
     if len(toc) >= 2:
         stick.append(f'<nav class="side-box side-toc" aria-label="{t(lang, "on_this_page")}"><p class="side-h">{t(lang, "on_this_page")}</p><ol>'
                      + "".join(f'<li><a href="#{i}">{t_}</a></li>' for i, t_ in toc) + "</ol></nav>")
-    stick.append(f'<a class="side-box side-bridge" href="{config.DECODER_URL}"><span aria-hidden="true">🔍</span>'
+    stick.append(f'<a class="side-box side-bridge" href="{config.decoder_url(lang)}"><span aria-hidden="true">🔍</span>'
                  f"<span><b>{t(lang, 'decoder')}</b><small>{_decoder_blurb(lang)}</small></span></a>")
     aside = (f'<aside class="side" aria-label="{t(lang, "more_on_kot")}"><div class="side-in">' + "".join(boxes)
              + '<div class="side-stick">' + "".join(stick) + "</div></div></aside>")
@@ -372,7 +372,7 @@ def _list(items: list[str], lang: str = "en") -> str:
 
 
 def _decoder_link(lang: str) -> str:
-    return f'<a href="{config.DECODER_URL}">{t(lang, "decoder_link")}</a>'
+    return f'<a href="{config.decoder_url(lang)}">{t(lang, "decoder_link")}</a>'
 
 
 # ---------- pages ----------
@@ -602,7 +602,7 @@ def render_home(ctx: dict) -> str:
         f'<section><h2>{t(lang, "full_guides")}</h2><ul class="cat-grid">{cats}</ul></section>',
         (f"<section><h2>{t(lang, 'left_out_q')}</h2><ul>{los}</ul></section>" if los else ""),
         (f"<section><h2>{t(lang, 'guides')}</h2><ul>{guides}</ul></section>" if guides else ""),
-        f'<a class="home-bridge" href="{config.DECODER_URL}"><span aria-hidden="true">🔍</span>'
+        f'<a class="home-bridge" href="{config.decoder_url(lang)}"><span aria-hidden="true">🔍</span>'
         f"<span><b>{t(lang, 'decoder')}</b><small>{_decoder_blurb(lang)}</small></span></a>",
         "</div></div>",
         _disclaimer(lang),
@@ -619,7 +619,7 @@ def render_static(kind: str, ctx: dict) -> str:
     path = url_for(kind)
     if kind == "about":
         title, desc = t(lang, "about_kot"), t(lang, "about_desc")
-        body = t(lang, "about_html", decoder=config.DECODER_URL) + f"<p>{t(lang, 'disclaimer')}</p>"
+        body = t(lang, "about_html", decoder=config.decoder_url(lang)) + f"<p>{t(lang, 'disclaimer')}</p>"
     elif kind == "sources":
         title, desc = t(lang, "sources"), t(lang, "sources_desc")
         attrs = ' lang="en" dir="ltr"' if lang != "en" else ""
