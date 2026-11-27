@@ -31,8 +31,7 @@ TR = {
     "strawberries": {
         "name": "Fraises",
         "question": "Combien de temps se gardent les fraises ?",
-        "description": "Les fraises fraîches se gardent 2 à 3 jours au réfrigérateur et 8 à 12 mois au congélateur. "
-                       "Des fraises moisies vont à la poubelle. Voici comment les faire durer.",
+        "description": "Fraises fraîches : 2 à 3 jours au réfrigérateur, 8 à 12 mois au congélateur. Les fraises moisies se jettent. Comment les faire durer.",
         "why": "Les fraises sont molles et pleines d’eau, et elles ne mûrissent plus une fois cueillies. "
                "Une fraise moisie peut contaminer ses voisines en une journée.",
         "spoiled_signs": [
@@ -58,8 +57,7 @@ TR = {
     "dates": {
         "name": "Dattes",
         "question": "Combien de temps se gardent les dattes ?",
-        "description": "Les dattes se gardent environ 2 mois dans le placard, jusqu’à un an au réfrigérateur et 1 à 2 ans au "
-                       "congélateur. Voici comment les conserver et repérer celles qui sont gâtées.",
+        "description": "Dattes : environ 2 mois au placard, jusqu’à un an au réfrigérateur, 1 à 2 ans au congélateur. Comment les garder et repérer les gâtées.",
         "notes": {
             "pantry": "Dans un bocal ou un sac fermé, dans un endroit frais et sombre.",
             "fridge": "Idéal pour les dattes moelleuses comme les Medjool (Mejhoul).",

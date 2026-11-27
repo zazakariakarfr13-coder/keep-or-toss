@@ -61,8 +61,7 @@ TR = {
     "cheddar-cheese": {
         "name": "Cheddar",
         "question": "Combien de temps se garde le cheddar ?",
-        "description": "Un bloc de cheddar entamé se garde 3 à 4 semaines au réfrigérateur, et un bloc fermé environ 6 mois. "
-                       "Une petite tache de moisissure sur un fromage à pâte dure peut être coupée.",
+        "description": "Cheddar entamé : 3 à 4 semaines au frigo ; fermé : environ 6 mois. Une petite tache de moisissure sur un fromage dur peut se couper.",
         "notes": {
             "fridge": "Bloc entamé. Fermé : environ 6 mois.",
             "counter": "Plateaux de fromages et boîtes à repas : 2 heures, puis retour au réfrigérateur.",

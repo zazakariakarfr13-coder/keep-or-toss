@@ -96,8 +96,7 @@ TR = {
     "soup": {
         "name": "Soupe",
         "question": "Combien de temps se garde la soupe au réfrigérateur ?",
-        "description": "La soupe et les ragoûts faits maison se gardent 3 à 4 jours au réfrigérateur et 2 à 3 mois au congélateur. "
-                       "Voici comment refroidir une grande marmite sans risque.",
+        "description": "Soupes et ragoûts maison : 3 à 4 jours au réfrigérateur, 2 à 3 mois au congélateur. Comment refroidir une grande marmite sans risque.",
         "notes": {
             "fridge": "Soupes et ragoûts, avec ou sans viande.",
             "counter": "Seulement 1 heure si la pièce dépasse {temp:90}.",
@@ -126,8 +125,7 @@ TR = {
     "cooked-pasta": {
         "name": "Pâtes cuites",
         "question": "Combien de temps se gardent les pâtes cuites ?",
-        "description": "Les pâtes cuites se gardent 3 à 4 jours au réfrigérateur et 1 à 2 mois au congélateur. Des pâtes moisies vont "
-                       "à la poubelle. Voici comment les garder sans qu’elles collent.",
+        "description": "Pâtes cuites : 3 à 4 jours au réfrigérateur, 1 à 2 mois au congélateur. Des pâtes moisies se jettent. Comment éviter qu’elles collent.",
         "notes": {
             "fridge": "Nature ou avec sauce.",
             "counter": "Seulement 1 heure si la pièce dépasse {temp:90}.",
@@ -157,8 +155,7 @@ TR = {
     "eggs": {
         "name": "Œufs",
         "question": "Combien de temps se gardent les œufs ?",
-        "description": "Les œufs crus dans leur coquille se gardent 3 à 5 semaines au réfrigérateur. Ne les congelez pas dans leur "
-                       "coquille. Voici comment les conserver et les vérifier.",
+        "description": "Œufs crus en coquille : 3 à 5 semaines au réfrigérateur. Ne les congelez pas en coquille. Comment les conserver et les vérifier.",
         "notes": {
             "fridge": "À compter du jour où vous les rapportez à la maison. Gardez-les à {temp:40} ou moins.",
             "counter": "Pour des œufs qui étaient déjà au froid dans le magasin.",

@@ -4,8 +4,7 @@ TR = {
     "raw-chicken": {
         "name": "Poulet cru",
         "question": "Combien de temps se garde le poulet cru ?",
-        "description": "Le poulet cru ne se garde que 1 à 2 jours au réfrigérateur et jusqu’à 9 mois au congélateur. "
-                       "Ne le décongelez jamais à température ambiante. Voici comment le manipuler.",
+        "description": "Poulet cru : 1 à 2 jours au réfrigérateur, jusqu’à 9 mois au congélateur. Jamais de décongélation à l’air libre. Les bons gestes.",
         "notes": {
             "fridge": "En morceaux ou entier. Gardez-le à {temp:40} ou moins.",
             "freezer": "En morceaux. Un poulet entier garde sa qualité jusqu’à 1 an.",
@@ -61,8 +60,7 @@ TR = {
     "deli-meat": {
         "name": "Charcuterie en tranches",
         "question": "Combien de temps se garde la charcuterie en tranches ?",
-        "description": "La charcuterie entamée ou tranchée au rayon traiteur se garde 3 à 5 jours au réfrigérateur et 1 à 2 mois "
-                       "au congélateur. Voici pourquoi le compte à rebours démarre à l’ouverture.",
+        "description": "Charcuterie entamée ou tranchée : 3 à 5 jours au frigo, 1 à 2 mois au congélateur. Pourquoi le compte à rebours démarre à l’ouverture.",
         "notes": {
             "fridge": "Une fois ouverte, ou tranchée au rayon traiteur. Paquets fermés : jusqu’à 2 semaines.",
             "counter": "Seulement 1 heure si la pièce dépasse {temp:90}.",

@@ -32,8 +32,7 @@ TR = {
     "cooked-shrimp": {
         "name": "Crevettes cuites",
         "question": "Combien de temps se gardent les crevettes cuites ?",
-        "description": "Les crevettes cuites se gardent 3 à 4 jours au réfrigérateur et 1 à 3 mois au congélateur. "
-                       "Les crevettes crues ne se gardent que 1 à 3 jours. Voici comment les garder sans risque.",
+        "description": "Crevettes cuites : 3 à 4 jours au frigo, 1 à 3 mois au congélateur. Crues : 1 à 3 jours seulement. Comment les garder sans risque.",
         "notes": {
             "fridge": "Cuites. Crevettes crues : 1 à 3 jours.",
             "counter": "Seulement 1 heure si la pièce dépasse {temp:90}.",
@@ -62,8 +61,7 @@ TR = {
     "ketchup": {
         "name": "Ketchup",
         "question": "Combien de temps se garde le ketchup ?",
-        "description": "Le ketchup ouvert se garde 6 mois au réfrigérateur, et le ketchup du commerce ne risque rien non plus dans "
-                       "le placard. Une bouteille fermée se garde environ un an.",
+        "description": "Ketchup ouvert : 6 mois au réfrigérateur ; celui du commerce supporte aussi le placard. Bouteille fermée : environ un an.",
         "notes": {
             "fridge": "Après ouverture. C’est pour le meilleur goût.",
             "pantry": "Bouteille fermée.",
@@ -92,8 +90,7 @@ TR = {
     "mayonnaise": {
         "name": "Mayonnaise",
         "question": "Combien de temps se garde la mayonnaise ?",
-        "description": "La mayonnaise ouverte se garde 2 mois au réfrigérateur. Les plats à la mayonnaise, comme la salade de pommes "
-                       "de terre, ne doivent pas rester plus de 2 heures hors du frigo.",
+        "description": "Mayonnaise ouverte : 2 mois au réfrigérateur. Les plats à la mayonnaise ne restent pas plus de 2 heures hors du frigo.",
         "notes": {
             "fridge": "Après ouverture.",
             "pantry": "Bocal fermé seulement.",
