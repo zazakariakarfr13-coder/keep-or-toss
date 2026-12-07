@@ -473,6 +473,156 @@ Ground coffee|drinks||6-12m|o:2w||
 Instant coffee|drinks|||o:2-3m||
 Tea bags|drinks|||o:6-12m||
 Loose-leaf tea|drinks|||o:6-12m||
+Pimento cheese (packaged)|dairy|o:4w||||Unopened: until the use-by date.
+Nacho cheese sauce (jar)|dairy|o:2w|3m|2y||Pantry time is for an unopened jar.
+Ice cream|dairy||6m|||
+Sherbet or sorbet|dairy|no|9m|||
+Frozen egg substitute|eggs|3-4d|12m|||Fridge time is after thawing.
+Canned ham (refrigerated)|meat|6-9m|no|||Unopened. The label says keep refrigerated.
+Shelf-stable canned ham|meat|o:5-14d||6-9m||Pantry time is for an unopened can.
+Shelf-stable cooked bacon|meat|o:5-14d||6m||Pantry time is for an unopened package.
+Country ham|meat|1w|1-2m|||
+Canadian bacon|meat|2w|2m|||Whole piece.
+Uncured ham (cooked)|meat|3-4d|3-4m|||
+Pork roll|meat|o:7d||||Unopened: until the use-by date.
+Smoked chorizo|meat|1w|1-2m|||
+Smoked bratwurst|meat|5-7d|2-3m|||
+Stuffed pork chops (raw)|meat|1-2d|9m||no|
+Raw kabobs with vegetables|meat|1-2d|3-4m||no|
+Stuffed chicken breasts (raw)|meat|1-2d|9m||no|
+Goose (raw)|meat|1-2d|6m||no|
+Pheasant (raw)|meat|1-2d|6m||no|
+Quail (raw)|meat|1-2d|6m||no|
+Capon (raw)|meat|1-2d|12m||no|
+Rotisserie chicken|meat|3-4d|4m|||
+Deli chicken (packaged)|meat|o:3-5d|1-2m|||Unopened: 2 weeks.
+Bluefish (raw)|seafood|1-2d|2-3m||no|
+Mullet (raw)|seafood|1-2d|2-3m||no|
+Ocean perch (raw)|seafood|1-2d|4-8m||no|
+Rockfish (raw)|seafood|1-2d|4-8m||no|
+Sea trout (raw)|seafood|1-2d|4-8m||no|
+Cooked lobster tails|seafood|2-3d|2-4w|||
+Herring in wine sauce (jar)|seafood|4-6m|no|||Unopened jar.
+Canned seafood|seafood|o:1-2d||1y||Pantry time is for an unopened can.
+Frozen breaded fish|seafood|no|18m|||Cook from frozen.
+Tofu|produce|1w|5m|||
+Tempeh|produce|3-4d|6m|||Sold frozen. Fridge time is after thawing.
+Frozen meat substitutes (soy)|produce|3-4d|12-18m|||Fridge time is after thawing.
+Miso|condiments|1y|no|||
+Textured soy protein (dry)|pantry|||o:3-4m||Unopened: 2 years.
+Soy flour|pantry|6m||2m||Full-fat soy flour.
+Puff pastry (frozen)|bakery||12m|||
+Refrigerated pie crust|bakery||2m|||
+Refrigerated cookie dough|bakery||2m|||
+Frozen bread or cookie dough|bakery|3-4d|12m|||Fridge time is after thawing.
+Fruit cake|bakery|o:12m|12m|6m||Pantry time is for an unopened cake.
+Chiffon pie|bakery|1-2d|no|||Chocolate, lemon and similar.
+Mincemeat pie|bakery|1w|8m||2h|
+Frozen waffles and pancakes|bakery|no|3m|||
+Frozen soft pretzels|bakery|3-4d|9m|||Fridge time is after thawing.
+Toaster pastries|bakery|||o:1-2w||Unopened: 6 to 12 months.
+Graham crackers|bakery|||6-9m||
+Tapioca|pantry|||12m||
+Sugar substitutes|pantry|||2y||Unopened packets.
+Seasoning blends|pantry|||1-2y||
+Garam masala|pantry|||1y||
+Cajun seasoning|pantry|||1-2y||
+Ground nutmeg|pantry|||3-4y||
+Chopped garlic (jar)|pantry|||8-12m||Unopened jar.
+Tamarind paste|pantry|o:2-3m||6-12m||Pantry time is for an unopened jar.
+Nut oils (walnut, hazelnut)|pantry|o:6-8m||6-12m||Pantry time is for an unopened bottle.
+Cooking spray|pantry|||o:1y||Unopened: 2 years.
+Almond oil|pantry|2y||1y||
+Sunflower oil|pantry|||1y||
+Grapeseed oil|pantry|||1y||
+Duck fat|condiments|30d||||
+Reused frying oil|pantry|1m|6-9m|||
+Almond extract|pantry|||o:12m||Unopened: 2 years.
+Lemon extract|pantry|||o:12m||Unopened: 2 years.
+Corn syrup|pantry|||3y||
+Coconut flour|pantry|9-12m|9-12m|||
+Amaranth|pantry||8m|4m||
+Buckwheat|pantry||4m|2m||
+Farro|pantry||12m|6m||
+Millet|pantry||4m|2m||
+Rye berries|pantry||12m|6m||
+Sorghum|pantry||8m|4m||
+Spelt|pantry||12m|6m||
+Teff|pantry||8m|4m||
+Amaranth flour|pantry||4m|2m||
+Barley flour|pantry||6m|3m||
+Buckwheat flour|pantry||2m|1m||
+Farro flour|pantry||6m|3m||
+Millet flour|pantry||2m|1m||
+Oat flour|pantry||4m|2m||
+Rye flour|pantry||6m|3m||
+Sorghum flour|pantry||4m|2m||
+Spelt flour|pantry||6m|3m||
+Teff flour|pantry||4m|2m||
+Mung beans (dry)|pantry|1y|1y|1y||
+Gummy fruit snacks|pantry|||6-9m||
+Marshmallow creme|pantry|||o:1m||Unopened: 2 to 5 months.
+Imitation bacon bits|pantry|||1y||
+Dry gravy mix|pantry|||2y||
+Dry sauce mixes|pantry|||2y||Spaghetti, taco and similar.
+Dry stuffing mix|pantry|||9-12m||
+Almond butter|pantry|||1y||
+Cashew butter|pantry|||3m||
+Shredded coconut|pantry|o:8m|1y|1y||Pantry time is for an unopened bag.
+Dried mushrooms|pantry|||o:3m||Unopened: 1 to 2 years.
+Sesame seeds|pantry|||5y||
+Roasted red peppers (jar)|pantry|4-6m||||
+Shelf-stable polenta|pantry|o:5-7d|no|||Unopened: until the use-by date.
+Pork rinds|pantry|||4m||
+Croutons|pantry|5-6m|11-12m|5-6m||
+Dry mustard (ground)|pantry||1-2y|6m||
+Coconut cream (canned)|pantry|o:4d|3m|2-5y||Pantry time is for an unopened can.
+Dry-roasted edamame|pantry|6m||12m||
+Bagged popcorn (popped)|pantry|||o:1-2w||Unopened: 2 to 3 months.
+Pickled beets|condiments|o:1-2m||1y||Pantry time is for an unopened jar.
+Tapenade|condiments|9m||9m||
+Balsamic vinegar|condiments|o:18m||3-5y||Pantry time is for an unopened bottle.
+Chili sauce|condiments|o:6m||1y||Pantry time is for an unopened bottle.
+Taco sauce|condiments|o:1m||1y||Pantry time is for an unopened bottle.
+Home-canned salsa|condiments|||9-12m||Sealed home-canned jars.
+Home-canned tomato sauce|condiments|||9-12m||Sealed home-canned jars.
+Whole coffee beans|drinks|o:3-4m||3-5m||
+Instant tea|drinks|||2-3y||
+Cream liqueur|drinks|||6-8m||Unopened bottle.
+Shelf-stable vegetable juice|drinks|||18m||Unopened.
+Homemade vegetable juice|drinks|3-5d||||
+Fresh-squeezed carrot juice|drinks|6d|12m|||
+Yuzu juice|drinks|9-12m|1-2y|4-6m||Unopened bottle.
+Fruit nectar|drinks|||12-18m||Unopened. Papaya, mango, guava and similar.
+Powdered drink mixes|drinks|||o:1-3m||Unopened: 18 to 24 months.
+Frozen juice concentrate|drinks||2y|||
+Prepared baby formula|drinks|1d|||1h|
+Liquid baby formula (opened)|drinks|o:2d||||
+Baby food (opened jar or pouch)|leftovers|o:2-3d||||Fruit: 3 days. Vegetables and dinners: 2 days.
+Frozen fries and hash browns|produce|no|12m|||
+Frozen vegetables|produce|3-4d|10-18m|||Fridge time is after thawing.
+Frozen fruit|produce||10-18m|||
+Frozen edamame|produce|1w|2y|||Fridge time is after thawing.
+Frozen pizza|leftovers|3-4d|12m|||Fridge time is after thawing.
+Frozen meals|leftovers|no|12m|||
+Cherimoya|produce|4d|10-12m|||
+Feijoa|produce|1w|6-8m|3-5d||
+Lychee|produce|7d|12m|||
+Gooseberries|produce|7d|12m|||
+Currants (fresh)|produce|3-6d|12m|||
+Boysenberries|produce|3-6d|12m|||
+Sapote|produce|3-5d|2m|||
+Cantaloupe|produce|5-15d|12m|2-4d||Whole melon.
+Honeydew melon|produce|3-4d|12m|2-7d||Whole melon.
+Watermelon|produce|3-4d|12m|1-2d||Whole melon.
+Yuzu (fresh)|produce|5-7d||||
+Fava beans (fresh)|produce|3-5d|8m|||
+Wax beans|produce|3-5d|8m|||
+Broccoli rabe|produce|3-5d|10-12m|||
+Taro|produce|2-3d||7d||
+Fresh tamarind|produce|6m|1y|1-3w||
+Bamboo shoots|produce|o:5d||||Unopened: 2 weeks.
+Marinated vegetables in oil|produce|3-4d||||
 """
 
 QUICK = [parse_line(l) for l in LINES.strip().splitlines() if l.strip()]
