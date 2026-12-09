@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { matchFoods, matchItems, placesFor, spanText, verdict } from "../../static/checker.js";
+import { entryFor, matchFoods, matchItems, placesFor, spanText, verdict } from "../../static/checker.js";
 
 const rice = {
   slug: "cooked-rice", name: "Cooked rice", category: "leftovers",
@@ -45,11 +45,34 @@ test("future or missing date gives no verdict", () => {
   assert.match(verdict(rice, "fridge", undefined).reason, /Pick when it was opened or cooked/);
 });
 
-test("places only lists stored places", () => {
-  assert.deepEqual(placesFor(chicken), ["fridge"]);
+test("every food offers all four places", () => {
+  assert.deepEqual(placesFor(chicken), ["fridge", "freezer", "pantry", "counter"]);
+});
+
+test("not-recommended counter is toss", () => {
   const v = verdict(chicken, "counter", 1);
   assert.equal(v.verdict, "toss");
   assert.match(v.reason, /Not recommended/);
+});
+
+test("pantry with no time shares the counter's answer", () => {
+  assert.equal(verdict(chicken, "pantry", 1).verdict, "toss");
+  assert.equal(verdict(rice, "pantry", 1).verdict, "use-today");
+  assert.equal(entryFor(rice, "pantry").shared, true);
+  assert.equal(entryFor(rice, "counter").shared, false);
+});
+
+test("place with no data explains and points to a better place", () => {
+  const v = verdict(chicken, "freezer", 24);
+  assert.equal(v.verdict, null);
+  assert.match(v.reason, /no safe time for raw chicken in the freezer\. Keep it in the fridge instead: it lasts 1–2 days there\./);
+});
+
+test("freezing not recommended is not a toss", () => {
+  const avocado = { name: "Avocado", places: { fridge: { min: 3, max: 4, unit: "days", maxHours: 96 }, freezer: null } };
+  const v = verdict(avocado, "freezer", 24);
+  assert.equal(v.verdict, null);
+  assert.match(v.reason, /Freezing is not recommended for avocado\. It stays safe/);
 });
 
 test("spanText handles years and singular units", () => {

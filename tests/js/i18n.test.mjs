@@ -52,6 +52,7 @@ test("french verdicts", () => {
   assert.match(verdict(r, "fridge", 200).reason, /Jetez-le/);
   assert.match(verdict(r, "counter", 3).reason, /Jetez-le/);
   assert.match(verdict(r, "fridge", undefined).reason, /Indiquez/);
+  assert.match(verdict(r, "freezer", 1).reason, /Nos sources ne donnent pas de durée sûre.*Gardez-le plutôt au réfrigérateur/);
   setStrings(null);
 });
 
@@ -60,7 +61,8 @@ test("arabic verdicts", () => {
   const r = rice({ name: "الأرز المطبوخ", fridge: "من 3 إلى 4 أيام", counter: "حتى ساعتين" });
   assert.match(verdict(r, "fridge", 24).reason, /من 3 إلى 4 أيام في الثلاجة/);
   assert.match(verdict(r, "fridge", 200).reason, /تخلّص منه/);
-  assert.match(verdict(r, "freezer", 1).reason, /غير مستحسن/);
+  assert.match(verdict(r, "freezer", 1).reason, /لا تذكر مصادرنا مدة آمنة.*احفظه في الثلاجة بدلًا من ذلك: يدوم هناك من 3 إلى 4 أيام/);
+  assert.match(verdict({ ...r, places: { ...r.places, counter: null } }, "pantry", 1).reason, /غير مستحسن/);
   setStrings(null);
 });
 

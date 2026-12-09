@@ -22,6 +22,10 @@ const EN = {
   everything_about: "Everything about {food} →", source: "Source: {source}.",
   results_one: "1 result.", results_many: "{n} results.", results_top: "Top 40 results.",
   no_match: "No match. Try a simpler word, like “chicken” or “cheese”.",
+  freeze_no: "Freezing is not recommended for {food}. It stays safe, but the taste and texture suffer.{better}",
+  no_data: "Our sources give no safe time for {food} {place_in}.{instead}",
+  use_instead: " Keep it {place_in} instead: it lasts {span} there.",
+  same_room: "Pantry and counter are both room temperature, so the same time applies.",
   places: { fridge: "Fridge", freezer: "Freezer", pantry: "Pantry", counter: "Counter" },
   place_in: { fridge: "in the fridge", freezer: "in the freezer", pantry: "in the pantry", counter: "on the counter" },
   categories: {}, not_rec_span: "Not recommended",
@@ -81,8 +85,20 @@ export function matchFoods(names, query, limit) {
   return scored.slice(0, limit).map((x) => x[1]);
 }
 
-export function placesFor(food) {
-  return Object.keys(food.places).filter((p) => food.places[p] !== null);
+const PLACES = ["fridge", "freezer", "pantry", "counter"];
+const ROOM = { pantry: "counter", counter: "pantry" }; // both room temperature
+
+// Every food offers all four places; the verdict explains the ones without a stored time.
+export function placesFor() {
+  return PLACES;
+}
+
+// The stored time for a place. Pantry and counter share one when only one of them is known.
+export function entryFor(food, place) {
+  const s = food.places[place];
+  if (s !== undefined || !ROOM[place]) return { s, shared: false };
+  const other = food.places[ROOM[place]];
+  return other === undefined ? { s: undefined, shared: false } : { s: other, shared: other !== null };
 }
 
 export function spanText(s) {
@@ -99,10 +115,16 @@ export function verdict(food, place, ageHours) {
   }
   const foodName = S.lower_names ? food.name.toLowerCase() : food.name;
   const place_in = S.place_in[place] || place;
-  const s = food.places[place];
-  if (!s) {
+  const { s } = entryFor(food, place);
+  if (s === null) {
     const better = food.places.fridge ? S.better : "";
+    if (place === "freezer") return { verdict: null, reason: fill(S.freeze_no, { food: foodName, better }) };
     return { verdict: "toss", reason: fill(S.not_rec, { food: foodName, place_in, better }) };
+  }
+  if (!s) {
+    const best = ["fridge", "pantry", "freezer", "counter"].find((p) => food.places[p]);
+    const instead = best ? fill(S.use_instead, { place_in: S.place_in[best] || best, span: spanText(food.places[best]) }) : "";
+    return { verdict: null, reason: fill(S.no_data, { food: foodName, place_in, instead }) };
   }
   const span = spanText(s);
   const v = { span, place_in };
@@ -182,8 +204,9 @@ export async function initChecker(root) {
     const [cls, word] = WORD()[v.verdict];
     out.className = `checker-result verdict verdict-${cls}`;
     out.append(el("p", { class: "verdict-word" }, word), el("p", {}, v.reason));
-    const note = f.places[placeSel.value]?.note;
-    if (note) out.append(el("p", { class: "note" }, note));
+    const { s, shared } = entryFor(f, placeSel.value);
+    if (s?.note) out.append(el("p", { class: "note" }, s.note));
+    if (shared) out.append(el("p", { class: "note" }, S.same_room));
     if (f.page) {
       out.append(el("p"));
       out.lastChild.append(el("a", { href: `food/${f.slug}/` }, fill(S.everything_about, { food: S.lower_names ? f.name.toLowerCase() : f.name })));
